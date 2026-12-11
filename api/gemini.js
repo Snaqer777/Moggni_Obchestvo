@@ -105,10 +105,10 @@ module.exports = async function handler(req, res) {
       `Проверенный правильный ответ: ${task.officialAnswer}`,
       `Пояснение из банка: ${String(task.officialExplanation || 'не задано')}`,
       '',
-      'Дай короткий разбор: ключевая идея, ход рассуждения и типичная ошибка. Не добавляй неподтверждённые факты.',
+      'Дай краткий разбор по-русски не более чем в 120 словах: ключевая идея, 2–4 коротких шага рассуждения и типичная ошибка, если она есть. Используй короткие заголовки Markdown, не повторяй условие и не добавляй неподтверждённые факты.',
     ].join('\n');
     parts = [{ text: prompt }];
-    generationConfig = { temperature: 0.25, maxOutputTokens: 900 };
+    generationConfig = { temperature: 0.25, maxOutputTokens: 450 };
   } else if (action === 'extract') {
     const { mimeType, data } = body.file || {};
     if (!ALLOWED_MIME_TYPES.has(mimeType) || typeof data !== 'string' || !data.length) {
@@ -136,6 +136,9 @@ module.exports = async function handler(req, res) {
   }
 
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
+  const controller = new AbortController();
+  const timeoutMs = action === 'explain' ? 18_000 : 55_000;
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let upstream;
   try {
     upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -144,13 +147,20 @@ module.exports = async function handler(req, res) {
         'Content-Type': 'application/json',
         'x-goog-api-key': apiKey,
       },
+      signal: controller.signal,
       body: JSON.stringify({
         contents: [{ role: 'user', parts }],
         generationConfig,
       }),
     });
-  } catch {
-    return reply(res, 502, { error: 'Не удалось связаться с Gemini API.' });
+  } catch (error) {
+    return reply(res, error?.name === 'AbortError' ? 504 : 502, {
+      error: error?.name === 'AbortError'
+        ? `Gemini не ответила за ${Math.round(timeoutMs / 1000)} секунд.`
+        : 'Не удалось связаться с Gemini API.',
+    });
+  } finally {
+    clearTimeout(timeout);
   }
 
   let result;
