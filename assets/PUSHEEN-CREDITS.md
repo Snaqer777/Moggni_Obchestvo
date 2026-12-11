@@ -19,3 +19,5 @@ Credit: **Pusheen illustrations via [PNGimg.com](https://pngimg.com/images/heroe
 | --- | --- |
 | `pusheen-starry.png` | Supplied by the user (`free-png.ru-371.png`); source and license were not independently verified. |
 | `pusheen-peeking.png` | Supplied by the user (`Без названия (5).jpg`); near-white background removed and saved as transparent PNG for use on the white dashboard card. Source and license were not independently verified. |
+
+| `study-pusheen.png` | Three-Pusheen study illustration restored from an earlier version of this site. Original source/license details were not present in the repository. |
