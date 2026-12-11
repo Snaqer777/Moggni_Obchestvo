@@ -58,3 +58,14 @@
   .page-heading:after{width:54px;height:48px}
   .illustration-credit{white-space:normal}
 }
+/* Let the two marked Pusheens peek over the upper-right card corners. */
+.hero-corner-wrap{position:relative;isolation:isolate}
+.hero-corner-pusheen{top:-22px;right:-12px;width:108px;height:88px;clip-path:inset(0 0 30% 0);filter:drop-shadow(0 4px 5px rgba(70,43,34,.14))}
+.hero-art{right:148px;width:170px}
+.week-card{position:relative;overflow:visible}
+.week-corner-pusheen{position:absolute;z-index:4;top:-24px;right:-13px;width:76px;height:74px;object-fit:contain;clip-path:inset(0 0 32% 0);filter:drop-shadow(0 3px 4px rgba(70,43,34,.13));pointer-events:none}
+@media(max-width:760px){
+  .hero-corner-pusheen{top:-16px;right:-8px;width:94px;height:78px}
+  .hero-art{right:-19px!important;opacity:.38!important}
+  .week-corner-pusheen{top:-18px;right:-10px;width:59px;height:58px}
+}
