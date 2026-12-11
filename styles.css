@@ -149,3 +149,14 @@ html,body,.app-shell{overflow-x:hidden}
  .hero-starry-pusheen{top:-52px;right:8px;width:60px;height:60px}
  .week-corner-pusheen{top:-24px;right:18px;width:60px;height:36px}
 }
+
+/* Scale up the starry Pusheen and tuck the peeking head behind the weekly card surface. */
+.hero-starry-pusheen{top:-62px;right:18px;width:100px;height:100px}
+.week-card{position:relative;isolation:isolate;overflow:visible;background:transparent;border-color:transparent}
+.week-card::before{content:"";position:absolute;z-index:2;inset:0;border:1px solid var(--line);border-radius:16px;background:#fff;pointer-events:none}
+.week-card>.section-title,.week-card>.week-bars{position:relative;z-index:3}
+.week-corner-pusheen{top:clamp(-61px,-10vw,-36px);right:clamp(20px,9vw,54px);width:clamp(76px,24vw,140px);height:auto;object-fit:contain;clip-path:none;z-index:1;filter:drop-shadow(0 2px 3px rgba(62,39,33,.08))}
+@media(max-width:767px){
+ .hero-starry-pusheen{top:-67px;right:8px;width:76px;height:76px}
+ .week-corner-pusheen{top:clamp(-43px,-10vw,-36px);right:clamp(22px,8vw,40px);width:clamp(76px,24vw,120px);height:auto}
+}
