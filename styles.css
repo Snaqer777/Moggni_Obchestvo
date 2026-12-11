@@ -149,3 +149,12 @@ html,body,.app-shell{overflow-x:hidden}
  .hero-starry-pusheen{top:-52px;right:8px;width:60px;height:60px}
  .week-corner-pusheen{top:-24px;right:18px;width:60px;height:36px}
 }
+
+/* Anchor mascots to the card edge instead of visually floating over its content. */
+.hero-corner-wrap,.week-card{position:relative;overflow:visible}
+.hero-starry-pusheen{top:auto;right:28px;bottom:100%;margin-bottom:-8px;width:70px;height:70px;z-index:10;pointer-events:none;user-select:none}
+.week-corner-pusheen{top:auto;right:28px;bottom:100%;margin-bottom:-4px;width:78px;height:auto;z-index:10;pointer-events:none;user-select:none}
+@media(max-width:767px){
+ .hero-starry-pusheen{right:16px;bottom:100%;margin-bottom:-7px;width:64px;height:64px}
+ .week-corner-pusheen{right:16px;bottom:100%;margin-bottom:-4px;width:64px;height:auto}
+}
