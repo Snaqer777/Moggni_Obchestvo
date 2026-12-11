@@ -158,3 +158,11 @@ html,body,.app-shell{overflow-x:hidden}
  .hero-starry-pusheen{right:16px;bottom:100%;margin-bottom:-7px;width:64px;height:64px}
  .week-corner-pusheen{right:16px;bottom:100%;margin-bottom:-4px;width:64px;height:auto}
 }
+
+/* Keep the peek artwork behind an opaque, elevated weekly card. */
+.week-card-wrap{position:relative;isolation:isolate;overflow:visible;z-index:0}
+.week-card-wrap .week-card{position:relative;z-index:2;background-color:#fff;overflow:visible}
+.week-card-wrap>.week-corner-pusheen{position:absolute;top:auto;bottom:calc(100% - 8px);right:28px;width:78px;height:auto;z-index:1;object-fit:contain;clip-path:none;margin:0;pointer-events:none;user-select:none}
+@media(max-width:767px){
+ .week-card-wrap>.week-corner-pusheen{right:16px;width:64px;height:auto;bottom:calc(100% - 8px)}
+}
