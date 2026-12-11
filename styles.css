@@ -101,3 +101,23 @@
  .quiz-result-mascot img{width:68px;height:60px}
  .ai-loading-state img{width:72px;height:60px}
 }
+
+/* Refined Pusheen placement from the latest visual review. */
+html,body,.app-shell{overflow-x:hidden}
+.page-heading{min-height:86px;padding:0 82px 0 62px;align-items:center}
+.page-heading:before,.page-heading:after{top:50%;transform:translateY(-50%)}
+.page-heading:before{left:0;width:58px;height:64px;background-image:url('assets/pusheen-smile.png')}
+.page-heading:after{right:0;width:70px;height:64px;background-image:url('assets/pusheen-artist.png')}
+.hero-corner-pusheen{top:auto;right:32px;bottom:0;width:112px;height:88px;clip-path:none;filter:drop-shadow(0 4px 5px rgba(70,43,34,.14))}
+.week-card{overflow:visible}
+.week-corner-pusheen{top:-42px;right:28px;width:76px;height:74px;clip-path:none;z-index:12}
+@media(max-width:767px){
+  .page-heading{min-height:0;padding:0;margin-top:3px;flex-direction:column;align-items:stretch}
+  .page-heading>div{min-height:62px;padding:0 50px}
+  .page-heading:before,.page-heading:after{top:0;transform:none;width:44px;height:52px}
+  .page-heading:before{left:0}
+  .page-heading:after{right:0}
+  .page-heading .heading-actions{width:100%;margin-top:12px}
+  .hero-corner-pusheen{right:16px;bottom:0;width:60px;height:60px;top:auto}
+  .week-corner-pusheen{right:28px;top:-42px;width:60px;height:60px}
+}
