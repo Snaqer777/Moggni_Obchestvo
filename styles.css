@@ -69,3 +69,35 @@
   .hero-art{right:-19px!important;opacity:.38!important}
   .week-corner-pusheen{top:-18px;right:-10px;width:59px;height:58px}
 }
+
+/* Pusheen flourishes for practice, feedback, and empty/loading states. */
+.streak{display:inline-flex;align-items:center;gap:4px}
+.streak-mascot{width:25px;height:22px;object-fit:contain;margin-left:2px;animation:streak-pop .35s ease-out}
+@keyframes streak-pop{from{transform:scale(.55) rotate(-12deg);opacity:0}to{transform:scale(1) rotate(0);opacity:1}}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}
+.empty-pusheen{display:block;width:136px;height:102px;object-fit:contain;margin:0 auto 5px;filter:drop-shadow(0 5px 8px rgba(72,46,60,.08))}
+.empty-state>b{margin:0}
+.empty-state>p{margin:0 0 6px}
+.task-modal-card{isolation:isolate}
+.task-top-pusheen{position:absolute;z-index:2;top:0;right:54px;width:126px;height:82px;object-fit:contain;object-position:top;clip-path:inset(0 0 38% 0);pointer-events:none;filter:drop-shadow(0 3px 4px rgba(55,38,45,.13))}
+.task-modal-card .task-head{padding-right:130px;min-height:62px}
+.quiz-result-mascot{display:flex;align-items:center;gap:13px;margin:-2px 0 13px;padding:9px 12px;border-radius:12px;background:linear-gradient(110deg,#fff5f8,#fffafd)}
+.quiz-result-mascot img{width:82px;height:68px;object-fit:contain;flex:none}
+.quiz-result-mascot div{display:grid;gap:4px}
+.quiz-result-mascot b{font:700 12px/1.35 Manrope,sans-serif;color:#a84c70}
+.quiz-result-mascot span{font-size:10px;color:#9a8490}
+.ai-loading-state{display:flex;align-items:center;gap:13px;min-height:82px;padding:10px 13px;border:1px solid #f3e3ea;border-radius:13px;background:#fff8fb}
+.ai-loading-state img{width:88px;height:67px;object-fit:contain;flex:none;animation:pusheen-type 1.4s ease-in-out infinite alternate}
+.ai-loading-state span{display:grid;gap:5px}
+.ai-loading-state b{font:700 11px Manrope,sans-serif;color:#bd5a82}
+.ai-loading-state small{font-size:9px;line-height:1.5;color:#9b8792}
+@keyframes pusheen-type{from{transform:translateY(2px) rotate(-2deg)}to{transform:translateY(-3px) rotate(2deg)}}
+@media(max-width:760px){
+ .streak{gap:3px}
+ .streak-mascot{width:21px;height:19px}
+ .task-modal-card .task-head{padding-right:100px;min-height:58px}
+ .task-top-pusheen{right:42px;width:98px;height:66px;top:1px}
+ .empty-pusheen{width:118px;height:88px}
+ .quiz-result-mascot img{width:68px;height:60px}
+ .ai-loading-state img{width:72px;height:60px}
+}
