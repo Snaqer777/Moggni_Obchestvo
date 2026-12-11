@@ -137,7 +137,7 @@ module.exports = async function handler(req, res) {
 
   const model = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const controller = new AbortController();
-  const timeoutMs = action === 'explain' ? 18_000 : 55_000;
+  const timeoutMs = action === 'explain' ? 45_000 : 55_000;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let upstream;
   let result;
