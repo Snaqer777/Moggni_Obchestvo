@@ -105,10 +105,10 @@ module.exports = async function handler(req, res) {
       `Проверенный правильный ответ: ${task.officialAnswer}`,
       `Пояснение из банка: ${String(task.officialExplanation || 'не задано')}`,
       '',
-      'Дай краткий разбор по-русски не более чем в 120 словах: ключевая идея, 2–4 коротких шага рассуждения и типичная ошибка, если она есть. Используй короткие заголовки Markdown, не повторяй условие и не добавляй неподтверждённые факты.',
+      'Дай законченный разбор по-русски (обычно 60–120 слов, максимум 150): сначала ключевая идея, затем объяснение правильного ответа и 2–4 коротких шага рассуждения; в конце укажи, что важно запомнить или какая ошибка типична. Для простого задания отвечай короче, но закончи мысль и предложение. Используй короткие заголовки Markdown, не повторяй условие и не добавляй неподтверждённые факты.',
     ].join('\n');
     parts = [{ text: prompt }];
-    generationConfig = { temperature: 0.25, maxOutputTokens: 450 };
+    generationConfig = { temperature: 0.25, maxOutputTokens: 700 };
   } else if (action === 'extract') {
     const { mimeType, data } = body.file || {};
     if (!ALLOWED_MIME_TYPES.has(mimeType) || typeof data !== 'string' || !data.length) {
@@ -140,6 +140,7 @@ module.exports = async function handler(req, res) {
   const timeoutMs = action === 'explain' ? 18_000 : 55_000;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   let upstream;
+  let result;
   try {
     upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
@@ -153,37 +154,44 @@ module.exports = async function handler(req, res) {
         generationConfig,
       }),
     });
+    result = await upstream.json();
   } catch (error) {
-    return reply(res, error?.name === 'AbortError' ? 504 : 502, {
-      error: error?.name === 'AbortError'
-        ? `Gemini не ответила за ${Math.round(timeoutMs / 1000)} секунд.`
-        : 'Не удалось связаться с Gemini API.',
+    if (error?.name === 'AbortError') {
+      return reply(res, 504, { error: `Gemini не ответила за ${Math.round(timeoutMs / 1000)} секунд.` });
+    }
+    return reply(res, 502, {
+      error: upstream ? 'Gemini API вернул неожиданный или неполный ответ.' : 'Не удалось связаться с Gemini API.',
     });
   } finally {
     clearTimeout(timeout);
   }
 
-  let result;
-  try {
-    result = await upstream.json();
-  } catch {
-    return reply(res, 502, { error: 'Gemini API вернул неожиданный ответ.' });
-  }
   if (!upstream.ok) {
     const status = upstream.status === 429 ? 429 : upstream.status === 400 ? 400 : 502;
-    return reply(res, status, {
-      error: upstream.status === 429
-        ? 'Исчерпана бесплатная квота или достигнут лимит запросов Gemini. Попробуйте позже.'
-        : 'Gemini API не выполнил запрос. Проверьте модель, ключ и настройки квоты.',
-    });
+    const providerMessage = String(result?.error?.message || '').replace(/[\r\n\t]+/g, ' ').replace(apiKey, '[скрыто]').slice(0, 260);
+    const providerStatus = String(result?.error?.status || '');
+    const error = upstream.status === 429
+      ? `Превышена квота или лимит Gemini (${upstream.status}). ${providerMessage || 'Попробуйте позже или проверьте лимиты проекта.'}`
+      : `Gemini API вернула ошибку ${upstream.status}${providerStatus ? ` (${providerStatus})` : ''}. ${providerMessage || 'Проверьте модель и настройки API.'}`;
+    return reply(res, status, { error });
   }
 
-  const responseText = result?.candidates?.[0]?.content?.parts
+  const candidate = result?.candidates?.[0];
+  if (action === 'explain' && candidate?.finishReason && candidate.finishReason !== 'STOP') {
+    const reason = String(candidate.finishReason);
+    return reply(res, 502, {
+      error: reason === 'MAX_TOKENS'
+        ? 'Gemini оборвала разбор до завершения. Попробуйте ещё раз.'
+        : `Gemini завершила ответ преждевременно (${reason}). Попробуйте ещё раз.`,
+    });
+  }
+  const responseText = candidate?.content?.parts
     ?.map((part) => part.text || '')
     .join('\n')
     .trim();
   if (!responseText) {
-    return reply(res, 502, { error: 'Gemini не вернул текстовый ответ.' });
+    const blocked = result?.promptFeedback?.blockReason;
+    return reply(res, 502, { error: blocked ? `Gemini заблокировала запрос (${blocked}).` : 'Gemini не вернула текстовый ответ.' });
   }
 
   if (action === 'explain') return reply(res, 200, { text: responseText, model });
