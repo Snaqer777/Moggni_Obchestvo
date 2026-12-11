@@ -11,6 +11,25 @@ function reply(res, status, body) {
   res.status(status).json(body);
 }
 
+const DEFAULT_ALLOWED_ORIGINS = ['https://snaqer777.github.io'];
+
+function setCors(req, res) {
+  const origin = req.headers.origin;
+  const configured = String(process.env.GEMINI_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const allowed = new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]);
+  if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL.replace(/\/+$/, '')}`);
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Max-Age', '86400');
+  if (origin && !allowed.has(origin)) return false;
+  if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+  return true;
+}
+
 function textAnswer(value) {
   if (value == null) return 'не указан';
   if (Array.isArray(value)) return value.map(String).join(', ');
@@ -27,6 +46,11 @@ function parseJsonText(value) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
+  if (!setCors(req, res)) return reply(res, 403, { error: 'Источник запроса не разрешён.' });
+  if (req.method === 'OPTIONS') {
+    res.status(204).end();
+    return;
+  }
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return reply(res, 405, { error: 'Разрешён только POST-запрос.' });
