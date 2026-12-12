@@ -212,3 +212,9 @@ html,body,.app-shell{overflow-x:hidden}
 .listed-rubric label:only-of-type{display:block}
 .listed-rubric label:only-of-type select{display:block;margin-top:12px}
 .listed-reading div{white-space:pre-line}
+.listed-reading img{display:block;width:100%;height:auto;margin:12px auto;border-radius:7px}
+.listed-switches{display:flex;flex-wrap:wrap;gap:10px 20px;margin-bottom:14px;font-size:13px;font-weight:600}
+.listed-switches label{display:inline-flex;gap:7px;align-items:center;cursor:pointer}
+.listed-switches input{accent-color:var(--pink-dark);width:16px;height:16px;margin:0}
+.listed-summary{flex-wrap:wrap}
+.listed-reading div,.listed-rubric label{overflow-wrap:anywhere}
