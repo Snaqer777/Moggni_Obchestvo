@@ -1,17 +1,13 @@
 from parse_archives import *
-import re,html
-from urllib.parse import urljoin
-Path('review').mkdir(exist_ok=True)
+import re,base64
+from urllib.parse import quote
 queue=[]
-for slug in ['soc','polit','law','phil','ec']:
- try:
-  url='https://olymp.hse.ru/mmo/tasks-'+slug
-  data=urllib.request.urlopen(url,timeout=10).read().decode()
-  data=re.sub(r'<a\b[^>]*?href="([^"]+)"[^>]*>',lambda m:' '+urljoin(url,m[1])+' ',data,flags=re.I)
-  txt=' '.join(html.unescape(re.sub('<[^>]*>',' ',data)).split());txt=txt[txt.index('Организаторы 2025/2026'):][:25000];Path('review',slug+'.json').write_text(json.dumps(txt,ensure_ascii=False))
-  for year,block in re.findall(r'20(\d\d)/20\d\d учебный год (.*?)(?=20\d\d/20\d\d учебный год)',txt):
-   if not (slug=='soc' and 15<=int(year)<=21 or slug!='soc' and int(year)>=23): continue
-   links=re.findall(r'https://olymp.hse.ru/(?:mirror/pubs/share/|data/)\S+',block)
-   for i,link in enumerate(links[:12]):queue.append((f'old-{slug}-{year}-{i}',link))
- except Exception as e:print(e)
-with ThreadPoolExecutor(max_workers=6) as pool:list(pool.map(parse,queue))
+s=json.loads(Path('review/soc.json').read_text())
+for year,block in re.findall(r'20(\d\d)/20\d\d учебный год (.*?)(?=20\d\d/20\d\d учебный год)',s):
+ if 14<=int(year)<=20:
+  for i,url in enumerate(re.findall(r'https://olymp.hse.ru/data/.*?\.pdf',block)):
+   queue.append((f'old-soc-{year}-{i}',quote(url,safe=':/%')))
+for i,num in enumerate([1016972030,1023232136,1016972038,1023232143,816234384,820494891,816234389,820494900]):queue.append((f'old-polit-24-{i}',f'https://olymp.hse.ru/mirror/pubs/share/{num}.pdf'))
+with ThreadPoolExecutor(max_workers=5) as pool:list(pool.map(parse,queue))
+with pymupdf.open(stream=urllib.request.urlopen('https://olymp.hse.ru/mirror/pubs/share/898001409').read(),filetype='pdf') as doc:
+ page=doc[2];images=page.get_image_info();Path('review/chart.json').write_text(json.dumps([{'box':i['bbox'],'image':base64.b64encode(page.get_pixmap(matrix=pymupdf.Matrix(3,3),clip=i['bbox']).tobytes()).decode()} for i in images if i['width']>100]))
