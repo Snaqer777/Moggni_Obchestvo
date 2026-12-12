@@ -2,14 +2,14 @@
 begin;
 do $$
 declare
-  a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid;
+  a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c text;
 begin
   select code into strict c from mogg.invites where slot=1 and member is null;
   insert into auth.users(id,email,encrypted_password,raw_user_meta_data)
-    values(a,'check_a@mogg.invalid',gen_random_uuid()::text,jsonb_build_object('invite',c));
+    values(a,'check_a@mogg.invalid',gen_random_uuid()::text,jsonb_build_object('invite',upper(c)));
   begin
     insert into auth.users(id,email,encrypted_password,raw_user_meta_data)
-      values(b,'check_b@mogg.invalid',gen_random_uuid()::text,jsonb_build_object('invite',c));
+      values(b,'check_b@mogg.invalid',gen_random_uuid()::text,jsonb_build_object('invite',upper(c)));
     raise exception 'duplicate accepted';
   exception when raise_exception then
     if sqlerrm <> 'Invitation required' then raise; end if;
