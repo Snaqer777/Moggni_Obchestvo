@@ -90,6 +90,28 @@ module.exports = async function handler(req, res) {
 
   let systemInstruction;
   if (action === 'grade') {
+    // Only the published catalogue can choose files, question and scale.
+    let documents = [];
+    if (body.paperId !== undefined) {
+      const paper = require('../data/region/papers.js').find(v => v.id === body.paperId);
+      const task = paper?.tasks.find(t => t.id === body.questionId);
+      if (!task || task.fields[0].type !== 'open') {
+        return reply(res, 400, { error: 'Неизвестное задание.' });
+      }
+      body.task = {
+        prompt: `${paper.year}, ${paper.grade}, ${paper.tour}. ${task.title}, начало на стр. ${task.page} первого PDF, критерии со стр. ${paper.keyPages[paper.tasks.indexOf(task)]} второго PDF. Проверь все подпункты только этого задания.`,
+        criteria: 'Первый PDF — условия, второй — официальные ключи. Используй критерии соответствующего задания и класса, включая уточнения жюри в конце. При расхождении применяй уточнения. Если нельзя установить критерии, оставь разбор пустым.',
+        points: task.points, userAnswer: body.userAnswer,
+      };
+      try {
+        const read = require('node:fs/promises').readFile;
+        documents = await Promise.all([paper.paper, paper.key].map(async code => ({
+          inlineData: { mimeType: 'application/pdf', data: await read(`${process.cwd()}/data/region/${code}.pdf`, 'base64') }
+        })));
+      } catch {
+        return reply(res, 503, { error: 'Не удалось открыть материалы жюри.' });
+      }
+    }
     const { prompt, sourceText = '', criteria, points, userAnswer, allowedScores } = body.task || {};
     const validText = (s, max) => typeof s === 'string' && s.trim() && s.length <= max;
     if (!validText(prompt, 12000) || !validText(criteria, 16000) || !validText(userAnswer, 20000) ||
@@ -109,7 +131,7 @@ module.exports = async function handler(req, res) {
       'Ответь по-русски, без Markdown. credited — «Что засчитано»: укажи баллы по пунктам и основания. mistakes — «Какие ошибки или неточности допущены»: объясни потери баллов. Если ошибок нет, скажи об этом.',
       'improved — «Как сформулировать на максимальный балл»: приведи конкретный образец полного ответа, не только рекомендации.'
     ].join('\n') }] };
-    parts = [{ text: JSON.stringify({ prompt, sourceText, criteria, points, userAnswer, allowedScores }) }];
+    parts = [...documents, { text: JSON.stringify({ prompt, sourceText, criteria, points, userAnswer, allowedScores }) }];
     generationConfig = {
       temperature: 0.1, maxOutputTokens: 6000, responseMimeType: 'application/json',
       responseSchema: {

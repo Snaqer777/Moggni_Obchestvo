@@ -292,3 +292,20 @@ button.avatar:hover,button.avatar:focus-visible,#avatar-options [aria-pressed=tr
 .profile-actions{margin-top:22px;gap:8px;flex-wrap:wrap}
 #profile-form .profile-actions button[data-exit]{color:#986079;background:none;border:none;padding:6px 0;margin-right:auto}
 #profile-form .primary-btn{background:#c44b7e;color:white;width:auto}
+
+/* Regional archive: original booklets and jury sheets */
+.paper-filters,.paper-tools,.paper-choices {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}
+.paper-filters label {display:grid;gap:6px;color:var(--muted);font-weight:650;flex:1;min-width:120px}
+.paper-filters select,.paper-tools :is(button,select,input) {font:inherit;color:var(--ink);border:1px solid var(--line);background:white;border-radius:12px;min-height:40px;padding:8px 12px;max-width:100%}
+.paper-tools button:disabled {opacity:.4;cursor:default}
+.paper-tools button:hover:not(:disabled) {background:var(--pink-soft)}
+.paper-tools a,.paper-summary a {color:var(--plum);font-weight:650}
+.paper-reader {min-width:0;margin:18px 0}
+.paper-scroll {overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:12px;background:#faf8f9}
+.paper-scroll canvas {display:block;max-width:none;margin:auto}
+.paper-scroll iframe {border:none;width:100%;height:70vh}
+.paper-choices .full-answer-field {flex:1;min-width:105px;margin:6px 0}
+.paper-text {white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}
+#regional-form .full-question-nav {display:flex;flex-wrap:wrap}
+#regional-form .full-question-nav button {width:auto;min-width:42px;padding:6px 10px}
+#regional-form [data-feedback],.paper-summary p {color:var(--muted);line-height:1.6}
