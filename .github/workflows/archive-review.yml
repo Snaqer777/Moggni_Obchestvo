@@ -20,3 +20,19 @@ jobs:
           name: archive-review
           path: review/*.json
           retention-days: 1
+  stage:
+    needs: review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: archive-review
+          path: review
+      - name: Stage extracted task texts for the current import
+        run: |
+          git add -- review/*.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage source pages for olympiad batch review'
+          git push origin arena/2dd74dea-moggni-obchestvo
