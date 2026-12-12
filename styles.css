@@ -292,3 +292,22 @@ button.avatar:hover,button.avatar:focus-visible,#avatar-options [aria-pressed=tr
 .profile-actions{margin-top:22px;gap:8px;flex-wrap:wrap}
 #profile-form .profile-actions button[data-exit]{color:#986079;background:none;border:none;padding:6px 0;margin-right:auto}
 #profile-form .primary-btn{background:#c44b7e;color:white;width:auto}
+
+/* Full papers: keep the source, answers and official review together. */
+#full-select{width:100%;max-width:100%;height:auto;padding:12px;margin:7px 0;font-size:14px}
+.full-variant-catalog .archive-play{margin-top:12px}
+.paper-review .full-question-nav{grid-template-columns:repeat(auto-fit,minmax(37px,1fr))}
+.paper-review .full-question-nav button{max-width:70px}
+.paper-review .section-card{min-width:0}
+.paper-review .full-task h2{margin:8px 0 14px;line-height:1.35}
+.paper-review p,.paper-choice{font-size:14px;line-height:1.6}
+.paper-answer{white-space:pre-wrap;overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding:12px 0}
+.paper-choice{margin:18px 0;border:none;padding:0;min-width:0}
+.paper-choice legend{font-weight:650;margin-bottom:7px}
+.paper-choice label{display:inline-flex;align-items:center;gap:6px;background:#fff8fb;border:1px solid var(--line);border-radius:10px;padding:8px 14px;margin:0 6px 5px 0;cursor:pointer;accent-color:var(--pink-dark)}
+.paper-choice label:has(:checked){border-color:var(--pink);background:var(--pink-soft)}
+.paper-review .original-visual-viewport{max-height:74vh}
+.paper-review .original-visuals:not([open]){padding-block:11px}
+.paper-review .full-task-controls{flex-wrap:wrap}
+.variant-task-prompt,.manual-key>div{white-space:pre-line}
+@media(max-width:650px){.paper-review .full-question-nav{grid-template-columns:repeat(auto-fit,minmax(30px,1fr));gap:5px;padding:6px}.paper-review .original-visuals{padding:6px}.paper-review .section-card{padding:14px}.paper-review .original-visual-controls{flex-wrap:wrap}.paper-review .full-answer-field textarea{font-size:16px}}
