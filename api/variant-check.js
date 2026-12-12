@@ -1,7 +1,3 @@
-const ALLOWED_ORIGINS = [
-  'https://snaqer777.github.io',
-  'https://mogg-git-codex-olympiad-trainer-architecture-vibekoder.vercel.app'
-];
 const VARIANT_ID = 'regional-2023-24-grade10-tour2';
 
 const OBJECTIVE_KEY = {
@@ -36,18 +32,11 @@ function normalize(value) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   const origin = req.headers.origin;
-  const extraOrigins = String(process.env.GEMINI_ALLOWED_ORIGINS || '').split(',').map((item) => item.trim().replace(/\/+$/, '')).filter(Boolean);
-  const allowed = new Set([...ALLOWED_ORIGINS, ...extraOrigins]);
-  if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL.replace(/\/+$/, '')}`);
-  const isMoggVercelPreview = (() => {
-    try { return new URL(origin).protocol === 'https:' && new URL(origin).hostname.startsWith('mogg-') && new URL(origin).hostname.endsWith('.vercel.app'); }
-    catch { return false; }
-  })();
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Max-Age', '86400');
-  if (origin && !allowed.has(origin) && !isMoggVercelPreview) return send(res, 403, { error: 'Источник запроса не разрешён.' });
+  // This public checker accepts answers only and returns public archive keys; it uses no cookies or credentials.
   if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') {
