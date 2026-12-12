@@ -1,0 +1,38 @@
+name: Parse olympiad archives for editorial review
+on:
+  push:
+    branches: [arena/2dd74dea-moggni-obchestvo]
+    paths: [tools/collect.py, tools/parse_archives.py, .github/workflows/archive-review.yml]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python -m pip install pymupdf==1.26.7
+      - run: python tools/collect.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-review
+          path: review/*.json
+          retention-days: 1
+  stage:
+    needs: review
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: archive-review
+          path: review
+      - name: Stage extracted task texts for the current import
+        run: |
+          git add -f -- review/*.json
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Stage source pages for olympiad batch review'
+          git push origin arena/2dd74dea-moggni-obchestvo
