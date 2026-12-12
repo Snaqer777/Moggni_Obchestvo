@@ -407,7 +407,7 @@ function renderLists(){
   const values = key => [...new Set(LISTED_TASKS.map(t => t[key]))].sort((a,b)=>a.localeCompare(b,'ru'));
   const fields = [
     ['olympiad','Олимпиада','Все олимпиады',values('olympiad')],
-    ['area','Область','Все области',values('topic')],
+    ['area','Область','Все области',values('topic').filter(topic => topic !== 'Обществознание')],
     ['grade','Класс','Все классы',['9','10','11']],
     ['stage','Этап','Все этапы',values('level')],
     ['year','Учебный год','Все годы',values('year').reverse()]
