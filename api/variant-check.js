@@ -1,4 +1,7 @@
-const ALLOWED_ORIGINS = ['https://snaqer777.github.io'];
+const ALLOWED_ORIGINS = [
+  'https://snaqer777.github.io',
+  'https://mogg-git-codex-olympiad-trainer-architecture-vibekoder.vercel.app'
+];
 const VARIANT_ID = 'regional-2023-24-grade10-tour2';
 
 const OBJECTIVE_KEY = {
