@@ -21,11 +21,19 @@ function setCors(req, res) {
     .filter(Boolean);
   const allowed = new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured]);
   if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL.replace(/\/+$/, '')}`);
+  const isMoggVercelPreview = (() => {
+    try {
+      const url = new URL(origin);
+      return url.protocol === 'https:' && url.hostname.startsWith('mogg-') && url.hostname.endsWith('.vercel.app');
+    } catch {
+      return false;
+    }
+  })();
   res.setHeader('Vary', 'Origin');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.setHeader('Access-Control-Max-Age', '86400');
-  if (origin && !allowed.has(origin)) return false;
+  if (origin && !allowed.has(origin) && !isMoggVercelPreview) return false;
   if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
   return true;
 }
@@ -252,3 +260,4 @@ module.exports = async function handler(req, res) {
     return reply(res, 502, { error: 'Не удалось разобрать результат распознавания. Попробуйте ещё раз.' });
   }
 };
+
