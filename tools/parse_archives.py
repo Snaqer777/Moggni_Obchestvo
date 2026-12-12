@@ -16,6 +16,8 @@ HSE = {
 }
 
 def sources():
+    for name,(url,_) in json.loads(Path('tools/final-sources.json').read_text()).items():
+        yield name,url
     # https://olympiada.spbu.ru/arkhiv.html — archives of assignments, not participants' work
     for year in ['2023_2024','2022_2023']:
         for profile in ['social','soc','law','econ']:
