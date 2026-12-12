@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=bygrade2" />
+  <link rel="stylesheet" href="styles.css?v=iz1" />
 </head>
 <body>
   <div class="app-shell">
@@ -23,6 +23,7 @@
         <button class="nav-item" data-view="tasks"><span class="nav-icon">▤</span>Банк заданий <span class="nav-count" id="bank-count"></span></button>
         <button class="nav-item" data-view="past-years"><span class="nav-icon">▣</span>Варианты прошлых лет</button>
         <button class="nav-item" data-view="lists"><span class="nav-icon">◇</span>Перечни <span class="nav-count" id="listed-count"></span></button>
+        <button class="nav-item" data-view="izumrud"><span class="nav-icon" aria-hidden="true">♢</span>Изумруд <span class="nav-count" id="izumrud-count"></span></button>
         <button class="nav-item" data-view="solved"><span class="nav-icon">✓</span>Решённые</button>
         <button class="nav-item" data-view="resources"><span class="nav-icon">↗</span>Архивы и источники</button>
         <button class="nav-item" data-view="progress"><span class="nav-icon">◔</span>Мой прогресс</button>
@@ -97,6 +98,8 @@
   <script src="data/listed-finals.js?v=bygrade2"></script>
   <script src="data/listed-tasks.js?v=bygrade2"></script>
   <script src="data/vsosh-bank.js?v=archive1"></script>
-  <script src="app.js?v=archive1"></script>
+  <script src="data/izumrud/modules.js?v=iz1"></script>
+  <script src="data/izumrud/section.js?v=iz1"></script>
+  <script src="app.js?v=iz1"></script>
 </body>
 </html>
