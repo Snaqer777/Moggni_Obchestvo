@@ -179,10 +179,8 @@
         }
       });
       window.account = sync(row,login);
-      $('.profile-row b').textContent = login;
-      document.querySelectorAll('.avatar').forEach(el=>el.textContent=login[0].toUpperCase());
       const script = document.createElement('script');
-      script.src = 'app.js?v=auth1';
+      script.src = 'app.js?v=profile1';
       script.onerror = () => problem('Не удалось загрузить мастерскую.');
       script.onload = () => {
         if (!$('#view-root').children.length) return problem('Ошибка запуска мастерской.');

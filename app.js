@@ -53,7 +53,7 @@ function pct(t){const a=store.attempts?.[t.id];return a?Math.round((a.best/Math.
 function taskRow(t){const a=store.attempts?.[t.id];return `<div class="task-row" data-task="${safe(t.id)}"><div class="task-symbol ${classFor(t)}">${iconFor(t)}</div><div class="task-info"><b>${safe(t.title)}</b><div class="task-meta"><span>Область: ${safe(t.area||t.topic)}</span><span>·</span><span>${safe(t.subtopic||t.level)}</span></div></div><span class="task-points">${a?`<span class="solved-mark">✓ ${pct(t)}%</span>`:`${pointsLabel(t)}`}</span></div>`}
 function sectionTitle(title,action='',on=''){return `<div class="section-title"><h3>${title}</h3>${action?`<button class="text-link" data-action="${on}">${action}</button>`:''}</div>`}
 function renderHome(){const tasks=BANK_TASKS;const recent=allTasks().filter(t=>store.attempts?.[t.id]).sort((a,b)=>(store.attempts[b.id].lastAt||'').localeCompare(store.attempts[a.id].lastAt||'')).slice(0,3);const suggested=tasks.filter(t=>!store.attempts?.[t.id]).slice(0,3);const attempts=attemptsFor(tasks);const done=attempts.length;const points=attempts.reduce((s,a)=>s+a.best,0);const today=dateKey();const week=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);week.push({key:dateKey(d),label:['вс','пн','вт','ср','чт','пт','сб'][d.getDay()],count:store.days?.[dateKey(d)]||0})}const maxDay=Math.max(1,...week.map(x=>x.count));
-return `<div class="content"><div class="welcome-line"><div><div class="eyebrow">ТВОЯ ОЛИМПИАДНАЯ МАСТЕРСКАЯ</div><h1>Привет, <span>${safe(window.account.login)}</span> ✨</h1></div></div>
+return `<div class="content"><div class="welcome-line"><div><div class="eyebrow">ТВОЯ ОЛИМПИАДНАЯ МАСТЕРСКАЯ</div><h1>Привет, <span id="welcome-name">${safe(store.profile?.name || window.account.login)}</span> ✨</h1></div></div>
 <div class="hero-corner-wrap"><section class="hero-card"><div class="hero-copy"><div class="hero-kicker">ПОДГОТОВКА · 10 КЛАСС</div><h2>Большие результаты<br>начинаются с практики</h2><p>Тренируйся на заданиях по темам, проверяй ответы по ключам и возвращайся к сложному.</p><div class="hero-actions"><button class="primary-btn" data-action="practice">Настроить тренировку <span class="arrow">↗</span></button><button class="hero-secondary" data-action="start">Продолжить</button></div></div><div class="hero-art"><div class="orbit"></div><div class="orbit orbit-two"></div><span class="float-star star-a">✦</span><span class="float-star star-b">✧</span><div class="book-stack"><div class="book one"></div><div class="book two"></div><div class="book-mark">ОБЩ</div></div></div></section><img class="hero-starry-pusheen" src="assets/pusheen-starry.png" alt="Пушин со звёздами устроился на верхнем краю баннера" loading="lazy"></div>
 <div class="dash-grid"><section class="section-card">${sectionTitle('Подготовка к ВсОШ','Все задания','tasks')}<div class="metric-row"><div class="metric"><div class="metric-label">Решено заданий</div><div class="metric-value">${done}</div><div class="metric-foot">из ${tasks.length} в банке</div></div><div class="metric"><div class="metric-label">Набрано баллов</div><div class="metric-value">${points}</div><div class="metric-foot">лучший результат</div></div><div class="metric"><div class="metric-label">Точность</div><div class="metric-value">${done?Math.round(attempts.reduce((s,a)=>s+(a.best/Math.max(1,a.max))*100,0)/done):0}%</div><div class="metric-foot positive">${done?'Продолжай в том же духе':'Первый шаг уже рядом'}</div></div></div><div class="progress-wrap"><div class="progress-label"><span>Задания из банка пройдены</span><b>${done} / ${tasks.length}</b></div><div class="progress-track"><div class="progress-fill" style="width:${tasks.length?Math.min(100,done/tasks.length*100):0}%"></div></div></div></section>
 <div class="week-card-wrap"><img class="week-corner-pusheen" src="assets/pusheen-peeking.png" alt="Пушин выглядывает из-за верхнего края карточки" loading="lazy"><section class="section-card week-card">${sectionTitle('Ритм недели')}<div class="week-bars">${week.map(d=>`<div class="week-day ${d.key===today?'today':''}"><div class="bar-track"><div class="bar-fill" style="height:${Math.max(4,d.count/maxDay*100)}%"></div></div><small>${d.label}</small></div>`).join('')}</div></section></div></div>
@@ -574,5 +574,120 @@ document.getElementById('json-file').addEventListener('change',async e=>{const f
 document.getElementById('import-submit').addEventListener('click',()=>{if(!state.pendingImport)return;const tasks=state.pendingImport.map((t,i)=>({...t,id:t.id||`import-${Date.now()}-${i}`,level:t.level||'Импортировано',points:Number(t.points)||1}));store.imported=[...(store.imported||[]),...tasks];saveStore();importModal.classList.add('hidden');state.view='tasks';render();toast(`Добавлено заданий: ${tasks.length}`)});
 const trainingModal=document.getElementById('training-modal');document.querySelectorAll('[data-close-training]').forEach(b=>b.addEventListener('click',()=>trainingModal.classList.add('hidden')));trainingModal.addEventListener('click',e=>{if(e.target===trainingModal)trainingModal.classList.add('hidden')});document.getElementById('practice-start').addEventListener('click',startConfiguredPractice);
 const generatorModal=document.getElementById('generator-modal');document.querySelectorAll('[data-close-generator]').forEach(b=>b.addEventListener('click',()=>generatorModal.classList.add('hidden')));generatorModal.addEventListener('click',e=>{if(e.target===generatorModal)generatorModal.classList.add('hidden')});document.getElementById('generator-create').addEventListener('click',createGeneratedTask);
-document.getElementById('reset-progress').addEventListener('click',()=>{if(confirm('Сбросить историю и прогресс этого аккаунта на всех устройствах? Импортированные задания останутся.')){store={attempts:{},history:[],days:{},imported:store.imported||[]};saveStore();render();toast('Прогресс сброшен')}});
+document.getElementById('reset-progress').addEventListener('click',()=>{if(confirm('Сбросить историю и прогресс этого аккаунта на всех устройствах? Импортированные задания останутся.')){store={profile:store.profile,attempts:{},history:[],days:{},imported:store.imported||[]};saveStore();render();toast('Прогресс сброшен')}});
 render();if(restoredPageState)requestAnimationFrame(()=>window.scrollTo(restoredPageState.scrollX||0,restoredPageState.scrollY||0));
+
+function initProfileEditor() {
+  const dialog = document.getElementById('profile-editor');
+  const form = dialog.querySelector('form');
+  const name = dialog.querySelector('#profile-name');
+  const file = dialog.querySelector('#profile-file');
+  const options = dialog.querySelector('#avatar-options');
+  const error = dialog.querySelector('#profile-error');
+  const submit = dialog.querySelector('[type=submit]');
+  const presets = new Map([
+    ['', 'Первая буква имени'], ['smile', 'Улыбка'], ['artist', 'Художник'],
+    ['sleeping', 'Соня'], ['starry', 'Звёзды'], ['envelope', 'Письмо']
+  ]);
+  let draft, generation = 0;
+
+  function paint(el, avatar, label) {
+    const preset = avatar && presets.has(avatar);
+    if (!preset && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar || '')) {
+      el.textContent = Array.from(label || window.account.login)[0].toUpperCase();
+      return;
+    }
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = preset ? `assets/pusheen-${avatar}.png` : avatar;
+    img.classList.toggle('preset', !!preset);
+    el.replaceChildren(img);
+  }
+  function apply() {
+    const label = store.profile?.name || window.account.login;
+    document.querySelectorAll('.profile-row b, #welcome-name').forEach(el => el.textContent = label);
+    document.querySelectorAll('[data-profile]').forEach(el => paint(el,store.profile?.avatar,label));
+  }
+  function preview() {
+    const label = name.value.trim();
+    paint(dialog.querySelector('#avatar-preview'),draft,label);
+    paint(options.firstElementChild,'',label);
+    for (const button of options.children) button.setAttribute('aria-pressed',String(button.value === draft));
+  }
+  function select(value) {
+    generation++;
+    draft = value;
+    error.textContent = '';
+    submit.disabled = false;
+    preview();
+  }
+  for (const [key,title] of presets) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'avatar';
+    button.value = key;
+    button.title = title;
+    button.setAttribute('aria-label',title);
+    paint(button,key,window.account.login);
+    button.onclick = () => select(key);
+    options.append(button);
+  }
+  dialog.querySelector('#profile-login').textContent = window.account.login;
+  document.querySelectorAll('[data-profile]').forEach(button => button.onclick = () => {
+    name.value = store.profile?.name || window.account.login;
+    select(store.profile?.avatar || '');
+    dialog.showModal();
+    name.focus({preventScroll:true});
+  });
+  dialog.querySelectorAll('[data-dismiss]').forEach(button => button.onclick = () => dialog.close());
+  dialog.onclose = () => { generation++; };
+  name.oninput = preview;
+  dialog.querySelector('#choose-photo').onclick = () => file.click();
+  file.onchange = async () => {
+    const image = file.files[0];
+    file.value = '';
+    if (!image) return;
+    const current = ++generation;
+    submit.disabled = false;
+    if (!['image/jpeg','image/png','image/webp'].includes(image.type) || image.size > 8*1024*1024) {
+      error.textContent = 'Выбери JPG, PNG или WebP до 8 МБ.';
+      return;
+    }
+    submit.disabled = true;
+    error.textContent = '';
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(image);
+      if (current !== generation) return;
+      // Only sync a small square thumbnail, without the original or its metadata.
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff0f5';
+      ctx.fillRect(0,0,192,192);
+      const side = Math.min(bitmap.width,bitmap.height);
+      ctx.drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,192,192);
+      select(canvas.toDataURL('image/jpeg',0.85));
+    } catch {
+      if (current === generation) error.textContent = 'Не удалось открыть фото. Попробуй другой файл.';
+    } finally {
+      bitmap?.close();
+      if (current === generation) submit.disabled = false;
+    }
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    if (!name.value.trim()) {
+      error.textContent = 'Введи имя.';
+      return name.focus();
+    }
+    store.profile = {name:name.value.trim(), avatar:draft};
+    saveStore();
+    apply();
+    dialog.close();
+    toast('Профиль обновлён');
+  };
+  apply();
+}
+initProfileEditor();
