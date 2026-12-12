@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=finals1" />
 </head>
 <body>
   <div class="app-shell">
@@ -24,7 +24,7 @@
         <button class="nav-item" data-view="solved"><span class="nav-icon">✓</span>Решённые</button>
         <button class="nav-item" data-view="resources"><span class="nav-icon">↗</span>Архивы и источники</button>
         <button class="nav-item" data-view="past-years"><span class="nav-icon">▣</span>Варианты прошлых лет</button>
-        <button class="nav-item" data-view="lists"><span class="nav-icon">◇</span>Перечни</button>
+        <button class="nav-item" data-view="lists"><span class="nav-icon">◇</span>Перечни <span class="nav-count" id="listed-count"></span></button>
         <button class="nav-item" data-view="progress"><span class="nav-icon">◔</span>Мой прогресс</button>
       </nav>
       <div class="side-label side-label-spaced">ТЕМЫ</div>
@@ -91,9 +91,11 @@
     <div class="import-message" id="import-message"></div><button class="primary-btn import-submit" id="import-submit" disabled>Импортировать задания</button>
   </section></div>
   <div class="toast" id="toast" role="status"></div>
-  <script src="runtime-config.js"></script>
+  <script src="runtime-config.js?v=finals1"></script>
   <script src="data/variants/regional-2023-24-grade10-tour2.js"></script>
-  <script src="data/olympiad-practice-variants.js"></script>
-  <script src="app.js"></script>
+  <script src="data/olympiad-practice-variants.js?v=finals1"></script>
+  <script src="data/listed-finals.js?v=finals1"></script>
+  <script src="data/listed-tasks.js?v=finals1"></script>
+  <script src="app.js?v=finals1"></script>
 </body>
 </html>
