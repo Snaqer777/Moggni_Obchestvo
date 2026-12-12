@@ -260,4 +260,3 @@ module.exports = async function handler(req, res) {
     return reply(res, 502, { error: 'Не удалось разобрать результат распознавания. Попробуйте ещё раз.' });
   }
 };
-
