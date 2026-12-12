@@ -116,7 +116,11 @@ module.exports = async function handler(req, res) {
       'Дай законченный разбор по-русски (обычно 60–120 слов, максимум 150): сначала ключевая идея, затем объяснение правильного ответа и 2–4 коротких шага рассуждения; в конце укажи, что важно запомнить или какая ошибка типична. Для простого задания отвечай короче, но закончи мысль и предложение. Используй короткие заголовки Markdown, не повторяй условие и не добавляй неподтверждённые факты.',
     ].join('\n');
     parts = [{ text: prompt }];
-    generationConfig = { temperature: 0.25, maxOutputTokens: 700 };
+    generationConfig = {
+      temperature: 0.25,
+      maxOutputTokens: 2048,
+      thinkingConfig: { thinkingLevel: 'LOW' },
+    };
   } else if (action === 'check') {
     if (!Array.isArray(body.tasks) || body.tasks.length < 1 || body.tasks.length > 10) {
       return reply(res, 400, { error: 'Для проверки передайте от 1 до 10 открытых ответов.' });
