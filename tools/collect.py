@@ -11,4 +11,4 @@ def collect(it):
    except Exception as e:print(name,e)
   else:data.append(['',s])
  with open('review/vos'+name+'.json','w') as f:json.dump(data,f,ensure_ascii=False)
-with cf.ThreadPoolExecutor(6) as pool:list(pool.map(collect,json.load(open('tools/vos-links.json')).items()))
+with cf.ThreadPoolExecutor(6) as pool:list(pool.map(collect,[(n,x) for n,x in json.load(open('tools/vos-links.json')).items() if n in ['23f','25r']]))
