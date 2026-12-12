@@ -21,6 +21,20 @@ const OBJECTIVE_KEY = {
   '11.captionV': { answer: 'стадион', explanation: 'На изображении В представлен стадион.' }
 };
 
+const VARIANT_KEYS = new Map([
+  [VARIANT_ID, OBJECTIVE_KEY],
+  ['regional-2024-25-grade10-tour2-full', {
+    '1.1': { answer: 'да' },
+    '1.2': { answer: 'да' },
+    '1.3': { answer: 'да' },
+    '1.4': { answer: 'да' },
+    '1.5': { answer: 'нет' },
+    '11.3': { answer: 'Денис', points: 2,
+      accepted: ['Денис', 'Денис сказал правду', 'Правду сказал Денис', 'Денис говорил правду'],
+      explanation: 'Согласно ключу, за верное указание на Дениса начисляются 2 балла.' },
+  }],
+]);
+
 function send(res, status, body) {
   res.status(status).json(body);
 }
@@ -48,16 +62,15 @@ module.exports = async function handler(req, res) {
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch { return send(res, 400, { error: 'Некорректный JSON.' }); }
   }
-  if (!body || body.variantId !== VARIANT_ID || !body.answers || typeof body.answers !== 'object' || Array.isArray(body.answers)) {
+  if (!body || !VARIANT_KEYS.has(body.variantId) || !body.answers || typeof body.answers !== 'object' || Array.isArray(body.answers)) {
     return send(res, 400, { error: 'Проверьте вариант и формат ответов.' });
   }
 
-  const assessments = Object.entries(OBJECTIVE_KEY).map(([id, key]) => {
+  const assessments = Object.entries(VARIANT_KEYS.get(body.variantId)).map(([id, key]) => {
     const userAnswer = body.answers[id];
-    const correct = id.startsWith('11.caption')
-      ? normalize(userAnswer) === normalize(key.answer)
-      : normalize(userAnswer) === normalize(key.answer);
-    return { id, score: correct ? 1 : 0, max_points: 1, user_answer: String(userAnswer ?? ''), answer: key.answer, feedback: correct ? 'Верно.' : 'Сверь ответ с официальным ключом после завершения варианта.', explanation: key.explanation };
+    const correct = (key.accepted || [key.answer]).some(value => normalize(userAnswer) === normalize(value));
+    const points = key.points || 1;
+    return { id, score: correct ? points : 0, max_points: points, user_answer: String(userAnswer ?? ''), answer: key.answer, feedback: correct ? 'Верно.' : 'Сверь ответ с официальным ключом после завершения варианта.', explanation: key.explanation };
   });
   return send(res, 200, { assessments });
 };

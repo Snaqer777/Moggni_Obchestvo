@@ -180,7 +180,7 @@
       });
       window.account = sync(row,login);
       const script = document.createElement('script');
-      script.src = 'app.js?v=profile1';
+      script.src = 'app.js?v=full2425';
       script.onerror = () => problem('Не удалось загрузить мастерскую.');
       script.onload = () => {
         if (!$('#view-root').children.length) return problem('Ошибка запуска мастерской.');
