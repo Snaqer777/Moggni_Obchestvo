@@ -218,3 +218,33 @@ html,body,.app-shell{overflow-x:hidden}
 .listed-switches input{accent-color:var(--pink-dark);width:16px;height:16px;margin:0}
 .listed-summary{flex-wrap:wrap}
 .listed-reading div,.listed-rubric label{overflow-wrap:anywhere}
+
+/* Изумруд: отдельный прогресс по модулям, карточки и проверка общие с банком. */
+.sidebar{overflow-y:auto}
+.nav-item[data-view="izumrud"] .nav-icon{color:#31826b;font-weight:700}
+.iz-summary{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 10px;font-size:14px}
+.iz-summary span{color:#806e79;font-size:12px;white-space:nowrap}
+.iz-modules{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.iz-modules button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:10px;color:var(--ink);min-width:0;transition:border-color .15s}
+.iz-modules button:hover,.iz-modules button[aria-pressed=true]{border-color:#6bb49d}
+.iz-modules button[aria-pressed=true]{background:#effaf5;color:#20674f}
+.iz-modules span{display:flex;width:100%;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:11px;font-weight:700;color:#766a73}
+.iz-modules small{font-size:11px;font-weight:500}
+.iz-modules strong{font-size:13px;line-height:1.4;margin-bottom:auto}
+.iz-modules progress{display:block;appearance:none;border:none;background:#f1e9ee;height:5px;width:100%;border-radius:8px;overflow:hidden}
+.iz-modules progress::-webkit-progress-bar{background:#f1e9ee}
+.iz-modules progress::-webkit-progress-value{background:#419e81}
+.iz-modules progress::-moz-progress-bar{background:#419e81}
+.izumrud .filter-row{margin-bottom:20px}
+.izumrud .search-box{max-width:none;min-width:0}
+.izumrud .library-top{flex-wrap:wrap;gap:5px}
+.izumrud .tag{white-space:normal}
+.izumrud .library-card{display:flex;flex-direction:column}
+.izumrud .library-footer{margin-top:auto;gap:8px;flex-wrap:wrap}
+.izumrud .soft-btn:disabled{opacity:.55;cursor:default}
+@media(max-width:1150px){.iz-modules{grid-template-columns:repeat(3,minmax(0,1fr))}.izumrud .search-box{flex-basis:100%}}
+@media(max-width:620px){.iz-modules{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.iz-modules button{padding:11px;gap:6px}.iz-modules button:last-child{grid-column:1/-1}.izumrud .filter-select{min-width:0;flex:1}.izumrud [data-iz-start]{width:100%}}
+.answer-option.iz-right{background:#effaf5;border-color:#99cfb9;color:#236c53}
+.answer-option.iz-missed{background:#fff9ee;border-color:#ebcd95;color:#815b22}
+.answer-option.iz-wrong{background:#fff0f4;border-color:#ecbacb;color:#aa375c}
+.iz-mark{font-size:10px;margin-left:auto}
