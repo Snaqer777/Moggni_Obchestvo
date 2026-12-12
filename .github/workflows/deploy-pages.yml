@@ -3,7 +3,7 @@ name: Deploy website to GitHub Pages
 on:
   push:
     branches:
-      - arena/37cf8519-moggni-obchestvo
+      - arena/2dd74dea-moggni-obchestvo
   workflow_dispatch:
 
 permissions:
@@ -29,6 +29,7 @@ jobs:
           mkdir -p _site
           cp index.html app.js runtime-config.js styles.css _site/
           cp -R assets _site/assets
+          cp -R data _site/data
           touch _site/.nojekyll
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
