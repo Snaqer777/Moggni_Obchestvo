@@ -36,7 +36,7 @@ const LISTED_TASKS = (() => {
       `Вопрос на ${id.startsWith('why-')?'рассуждение':'знание/понимание'} · ${topic}`;
     const subject = law ? 'Право' : 'Обществознание';
     tasks.push({id:`listed-hse-2526-10-${id}`, olympiad:'Высшая проба', subject, year:'2025/26',
-      grade:'10 класс', subtopic:'10 класс', level:final, topic, type:'manual', officialArchive:true,
+      grade:'10 класс', subtopic:'10 класс', level:final, topic:topic==='Политология'?'Политика':topic, type:'manual', officialArchive:true,
       title:`Высшая проба · 2025/26 · ${section}`, sourceLabel:`${subject} · ${section}`,
       sourceUrl:hse+(law?'1130231802.pdf':'1126881600.pdf'), answerUrl:hse+(law?'1137702553.pdf':'1141517073.pdf'),
       reading:law ? null : reading, prompt, rubric, points:rubric.reduce((sum,[max])=>sum+max,0)});
@@ -123,5 +123,21 @@ const LISTED_TASKS = (() => {
     ['При возникновении классов.','На этапе возникновения первобытнообщинного строя.','Социальная дифференциация свойственна любому обществу.','При формировании буржуазных общественных отношений.'],3);
   test(b,selection,junior,4,'Социология','В каком возрасте, по мнению ученых, у личности заканчивается процесс социализации?',
     ['в 3 года','процесс социализации сопровождает человека всю жизнь','процесс социализации продолжается до совершеннолетия человека','в 30 лет'],2);
+  // Keep the common source text once per paper, not once per question.
+  for(const paper of LISTED_FINALS){
+    const {code,year,grade,olympiad,subject,sourceUrl,answerUrl,filename}=paper;
+    for(const q of paper.questions){
+      const reading=q.reading || paper.reading;
+      const allowedScores=q.allowedScores || Array.from({length:q.points/(q.step||1)+1},(_,i)=>i*(q.step||1));
+      tasks.push({
+        id:`listed-${code}-${q.code}`, olympiad, year, grade, subtopic:grade, subject,
+        level:final, topic:q.topic, type:'manual', officialArchive:true, points:q.points,
+        title:`${olympiad} · ${year} · ${subject} · ${q.section}`,
+        sourceLabel:[subject, q.section, filename].filter(Boolean).join(' · '),
+        sourceUrl, answerUrl, reading, prompt:q.prompt, allowedScores,
+        answerKey:q.answerKey, explanation:q.answerKey
+      });
+    }
+  }
   return tasks;
 })();

@@ -33,6 +33,17 @@ test('Проверка развёрнутого ответа', async t=>{
     response={...grade,...bad};
     assert.equal((await request()).code,502);
   }
+  const scaled={...task,allowedScores:[0,0.5,2]};
+  assert.equal((await request({...task,allowedScores:[0,0.1,2]})).code,400);
+  upstream.mock.mockImplementation(async (_,options)=>{
+    const body=JSON.parse(options.body);
+    assert.deepEqual(JSON.parse(body.contents[0].parts[0].text),scaled);
+    return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(response)}]}}]})};
+  });
+  response={...grade,score:0.5};
+  assert.deepEqual((await request(scaled)).data,response);
+  response={...grade,score:1};
+  assert.equal((await request(scaled)).code,502);
   upstream.mock.mockImplementation(async()=>({ok:false,status:429,json:async()=>({})}));
   assert.equal((await request()).code,429);
 });

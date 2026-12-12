@@ -208,3 +208,7 @@ html,body,.app-shell{overflow-x:hidden}
 .grade-output h4{margin:12px 0 4px}
 .grade-output p{white-space:pre-wrap;margin:0 0 8px}
 .grade-output small{display:block;margin-bottom:8px}
+.listed-rubric label{white-space:pre-line;align-items:flex-start;overflow-wrap:anywhere}
+.listed-rubric label:only-of-type{display:block}
+.listed-rubric label:only-of-type select{display:block;margin-top:12px}
+.listed-reading div{white-space:pre-line}
