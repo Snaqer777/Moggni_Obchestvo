@@ -1,0 +1,30 @@
+name: Regional archive import
+on:
+  push:
+    paths: ['.github/workflows/region.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install pymupdf requests
+          python - <<'PY'
+          import pymupdf as pdf,requests,json,concurrent.futures as cf,pathlib
+          dest=pathlib.Path('review/region');dest.mkdir(parents=True,exist_ok=True)
+          def collect(pair):
+            name,url=pair
+            for _ in range(3):
+              try:
+                r=requests.get(url,timeout=35);r.raise_for_status(); doc=pdf.open(stream=r.content,filetype='pdf');
+                (dest/(name+'.pdf')).write_bytes(r.content);return
+              except Exception as e: print(e)
+          with cf.ThreadPoolExecutor(5) as pool:list(pool.map(collect,json.load(open('tools/regional-links.json')).items()))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f review/region
+          git commit -m 'Collect regional archive materials for source review'
+          git push origin HEAD:${{ github.ref_name }}
