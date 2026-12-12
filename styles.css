@@ -248,3 +248,24 @@ html,body,.app-shell{overflow-x:hidden}
 .answer-option.iz-missed{background:#fff9ee;border-color:#ebcd95;color:#815b22}
 .answer-option.iz-wrong{background:#fff0f4;border-color:#ecbacb;color:#aa375c}
 .iz-mark{font-size:10px;margin-left:auto}
+
+body.locked > :not(#account-gate),#account-gate [hidden]{display:none!important}
+#account-gate{min-height:100svh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(ellipse at top left,#ffe5f0,transparent 60%),linear-gradient(135deg,#fffafd,#f6f1ff)}
+.login-card{width:min(100%,400px);padding:28px clamp(18px,5vw,36px);background:white;border:1px solid var(--line);border-radius:26px;box-shadow:0 14px 50px #7b375812;text-align:center}
+.login-card img{height:82px;object-fit:contain;margin-bottom:12px}
+.login-card h1{font-size:24px;margin:8px 0 22px}
+.login-card label,.login-card small{display:block;text-align:left;font-size:13px;font-weight:700;margin:0 0 14px}
+.login-card input:not([type=checkbox]){display:block;width:100%;border:1px solid #e9dbe3;border-radius:12px;margin-top:6px;padding:12px;font:inherit;font-size:16px;font-weight:500;outline-color:var(--pink)}
+.login-card fieldset{margin:0;padding:0;border:0;min-width:0}
+.login-card .remember{display:flex;align-items:center;gap:8px;accent-color:var(--pink)}
+.login-card .primary-btn{width:100%;justify-content:center}
+.login-link,#cloud-status{border:none;background:none;color:#ad3769;font-size:13px;font-weight:700;padding:8px}
+.login-link{margin-top:10px}
+.login-card small,#login-note{font-size:12px;line-height:1.6;color:#806376}
+#login-note:empty{display:none}
+#cloud-status{font-size:11px;padding:0;color:#46725d}
+#cloud-status.pending{color:#a54a26}
+.profile-row b{overflow-wrap:anywhere}
+.profile-row .soft-btn{margin-left:auto}
+@media(max-width:600px){.top-actions{gap:6px}#cloud-status{max-width:70px;font-size:10px}.top-actions .streak{display:none}}
+#account-gate[hidden]{display:none}
