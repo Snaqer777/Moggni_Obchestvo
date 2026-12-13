@@ -309,3 +309,29 @@ button.avatar:hover,button.avatar:focus-visible,#avatar-options [aria-pressed=tr
 #regional-form .full-question-nav {display:flex;flex-wrap:wrap}
 #regional-form .full-question-nav button {width:auto;min-width:42px;padding:6px 10px}
 #regional-form [data-feedback],.paper-summary p {color:var(--muted);line-height:1.6}
+
+/* Source-grounded practice and per-format scores */
+.generator-level{display:grid;grid-template-columns:1.6fr 1fr;gap:12px}
+.generator-level .form-label{min-width:0;margin-bottom:0}
+#generator-modal .import-card{max-height:90dvh;overflow-y:auto}
+#generator-reference{padding:14px;background:var(--pink-soft);border-radius:14px;font-size:13px;line-height:1.6}
+#generator-reference .archive-links{margin:6px 0 0;flex-wrap:wrap}
+#generator-recent{margin-top:15px;font-size:13px}
+#generator-recent summary,.score-details summary{cursor:pointer;font-weight:700;color:var(--plum)}
+#generator-modal .text-link{display:block;text-align:left;margin:10px 0;white-space:normal}
+#generator-create:disabled{opacity:.55;cursor:wait}
+.score-details{margin-top:20px;overflow-wrap:anywhere}
+.score-details p,.score-details table,.score-details details{font-size:13px;line-height:1.55}
+.score-details p{color:#746370}
+.score-details table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.score-details td,.score-details th{border-bottom:1px solid var(--line);padding:10px;text-align:right}
+.score-details th:first-child{text-align:left}
+.score-details thead{background:var(--pink-soft);color:var(--plum)}
+.score-details tbody th{font-weight:500}
+.score-details details{margin-top:18px}
+@media(max-width:520px){
+  .generator-level{grid-template-columns:1fr;gap:0}
+  .score-details table{font-size:11px}
+  .score-details td,.score-details th{padding:8px 3px}
+  .score-details td{white-space:nowrap}
+}

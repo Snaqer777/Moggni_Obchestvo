@@ -89,7 +89,12 @@ module.exports = async function handler(req, res) {
   let generationConfig;
 
   let systemInstruction;
-  if (action === 'grade') {
+  let generation;
+  if (action === 'generate') {
+    generation = require('../data/generate-task.js').requestFor(body);
+    if (!generation) return reply(res, 400, {error:'Для этих параметров нет проверенной пары задания и ключа.'});
+    ({parts, systemInstruction, generationConfig} = generation);
+  } else if (action === 'grade') {
     // Only the published catalogue can choose files, question and scale.
     let documents = [];
     if (body.paperId !== undefined) {
@@ -191,7 +196,9 @@ module.exports = async function handler(req, res) {
       if (!task || typeof task.prompt !== 'string' || typeof task.userAnswer !== 'string' || !Array.isArray(task.criteria)) return null;
       const max = Number(task.max_points);
       if (!Number.isFinite(max) || max < 1 || max > 20) return null;
-      return { id: String(task.id || '').slice(0, 80), prompt: task.prompt.slice(0, 8000), userAnswer: task.userAnswer.slice(0, 5000), criteria: task.criteria.slice(0, 12).map((item) => String(item).slice(0, 1000)), max_points: max };
+      if (task.userAnswer.length > 20000 || task.prompt.length>12000 || !task.criteria.length ||
+          task.criteria.length>30 || task.criteria.some(x=>typeof x!=='string'||x.length>16000) || task.criteria.join('\n').length>16000) return null;
+      return { id: String(task.id || '').slice(0, 80), prompt: task.prompt, userAnswer: task.userAnswer, criteria: task.criteria, max_points: max };
     });
     if (tasks.some((task) => !task)) return reply(res, 400, { error: 'Проверьте формат условия, ответа, критериев и максимума баллов.' });
     const prompt = [
@@ -237,7 +244,7 @@ module.exports = async function handler(req, res) {
   let upstream;
   let result;
   try {
-    upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    const send = ({systemInstruction,parts,generationConfig}) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -250,7 +257,22 @@ module.exports = async function handler(req, res) {
         generationConfig,
       }),
     });
+    upstream = await send({systemInstruction,parts,generationConfig});
     result = await upstream.json();
+    if (generation && upstream.ok) {
+      const candidate = result?.candidates?.[0];
+      try {
+        if (candidate?.finishReason === 'STOP') {
+          const draft = parseJsonText(candidate.content.parts.map(p=>p.text||'').join(''));
+          const task = await require('../data/generate-task.js').reviewTask(generation.reference,draft,send);
+          if (task) return reply(res,200,{task});
+        }
+      } catch (error) {
+        if (error.name==='AbortError') throw error;
+        if (error.status===429) return reply(res,429,{error:'Лимит Gemini исчерпан при проверке задачи.'});
+      }
+      return reply(res,502,{error:'Не удалось подтвердить соответствие образцу и правильность решения. Попробуй ещё раз.'});
+    }
   } catch (error) {
     if (error?.name === 'AbortError') {
       return reply(res, 504, { error: `Gemini не ответила за ${Math.round(timeoutMs / 1000)} секунд.` });
@@ -309,10 +331,11 @@ module.exports = async function handler(req, res) {
       const requested = new Map(body.tasks.map((task) => [String(task.id), Number(task.max_points)]));
       const assessments = parsed.assessments.filter((item) => requested.has(String(item.id))).map((item) => {
         const max_points = requested.get(String(item.id));
-        const score = Math.max(0, Math.min(max_points, Math.floor(Number(item.score) || 0)));
+        const score = item.score;
+        if (!Number.isInteger(score) || score<0 || score>max_points) throw new Error('Invalid assessment');
         return { id: String(item.id), score, max_points, feedback: String(item.feedback || '').slice(0, 2000), criteria_feedback: Array.isArray(item.criteria_feedback) ? item.criteria_feedback.slice(0, 12).map((value) => String(value).slice(0, 500)) : [] };
       });
-      if (assessments.length !== requested.size) throw new Error('Incomplete assessments');
+      if (candidate.finishReason && candidate.finishReason !== 'STOP' || assessments.length !== requested.size || new Set(assessments.map(a=>a.id)).size !== requested.size) throw new Error('Incomplete assessments');
       return reply(res, 200, { assessments, model });
     } catch {
       return reply(res, 502, { error: 'Не удалось разобрать оценку открытых ответов. Попробуйте ещё раз или сверьте ответы самостоятельно по критериям.' });
