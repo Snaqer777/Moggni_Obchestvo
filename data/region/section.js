@@ -47,6 +47,21 @@ function regionalSummary(v,run) {
     <button class="secondary-btn" data-restart>Перерешать вариант</button></div>
   </section>`;
 }
+// A previous attempt may contain one undivided answer. Never assign it
+// to the first subquestion or discard it when another field is edited.
+function regionalOpenFields(t,answers) {
+  if (t.fields.length===1 || !answers[t.id]?.trim()) return t.fields;
+  return [{id:t.id,label:'Ранее сохранённый общий ответ'},...t.fields];
+}
+function regionalFilled(task,answers) {
+  return task.fields.filter(f=>answers[f.id]?.trim()).length || (answers[task.id]?.trim()?1:0);
+}
+function regionalAnswerText(t,answers) {
+  if (t.fields.length===1) return answers[t.id]?.trim() || '';
+  return regionalOpenFields(t,answers)
+    .filter(f=>answers[f.id]?.trim())
+    .map(f=>`${f.label}: ${answers[f.id].trim()}`).join('\n\n');
+}
 function regionalAnswer(t,run,done) {
   const mark=run.marks?.[t.id];
   if (t.fields[0].type==='objective') {
@@ -54,14 +69,19 @@ function regionalAnswer(t,run,done) {
       <select name="${f.id}" ${done?'disabled':''}><option value="">—</option>${['да','нет'].map(x=>`<option ${run.answers[f.id]===x?'selected':''}>${x}</option>`).join('')}</select>
       ${done?`<span>Ключ: ${{'+':'да','-':'нет','*':'да / нет'}[f.key]}</span>`:''}</label>`).join('')}</div>`;
   }
-  const value=run.answers[t.id]||'';
-  if (!done) return `<label class="full-answer-field">Твой ответ · укажи номера всех подпунктов
-    <textarea name="${t.id}" rows="9" placeholder="Запиши ответ и обоснование, если оно требуется">${safe(value)}</textarea></label>`;
-  return `<h3>Твой ответ</h3><p class="paper-text">${safe(value)||'Нет ответа'}</p>
+  const fields=regionalOpenFields(t,run.answers);
+  const split=t.fields.length>1;
+  if (!done) return fields.map(f=>`<label class="full-answer-field">
+    <span>${split && f.id!==t.id?'Подпункт '+f.label:f.label}</span>
+    <textarea name="${f.id}" rows="${split?4:9}" placeholder="Запиши ответ и обоснование, если оно требуется">${safe(run.answers[f.id]||'')}</textarea>
+  </label>`).join('');
+  const legacyOnly=fields.length>t.fields.length && !t.fields.some(f=>run.answers[f.id]?.trim());
+  const review=legacyOnly?fields.slice(0,1):fields;
+  return `${review.map(f=>`<h3>${f.label}</h3><p class="paper-text">${safe(run.answers[f.id]?.trim()||'Нет ответа')}</p>`).join('')}
     ${mark?.credited?`<h3>Что засчитано</h3><p class="paper-text">${safe(mark.credited)}</p>
       <h3>Какие ошибки или неточности допущены</h3><p class="paper-text">${safe(mark.mistakes)}</p>
       <h3>Как сформулировать на максимальный балл</h3><p class="paper-text">${safe(mark.improved)}</p>`:''}
-    ${value.trim()?`<button type="button" class="primary-btn" data-grade>Проверить ответ с помощью ИИ</button>
+    ${regionalAnswerText(t,run.answers)?`<button type="button" class="primary-btn" data-grade>Проверить ответ с помощью ИИ</button>
       <p role="status" data-feedback>В Gemini отправятся этот ответ, задания и критерии.</p>
       <div class="paper-tools"><label>Самопроверка · из ${t.points} <input data-score type="number" min="0" max="${t.points}" step="0.5" value="${mark?.score??''}"></label>
       <button type="button" data-manual>Сохранить балл</button></div>`:''}`;
@@ -76,7 +96,7 @@ function renderRegionalPaper(v) {
       <div class="progress-track"><div class="progress-fill" style="width:${(i+1)/v.tasks.length*100}%"></div></div></div>`}
     <form id="regional-form">
       <nav class="full-question-nav" aria-label="Перейти к заданию">${v.tasks.map((task,j)=>{
-        const filled=task.fields.filter(f=>run.answers[f.id]?.trim()).length;
+        const filled=regionalFilled(task,run.answers);
         const checked=done?run.marks[task.id]:null;
         return `<button type="button" data-go="${j}" class="${i===j?'is-current':''} ${done?(checked?'is-complete':'is-partial'):filled===task.fields.length?'is-complete':filled?'is-partial':''}" ${i===j?'aria-current="step"':''} title="${task.title}">${task.number}${done?` · ${checked?.score??'?'}/${task.points}`:''}</button>`;
       }).join('')}</nav>
@@ -89,7 +109,7 @@ function renderRegionalPaper(v) {
     </form></div>`;
 }
 async function gradeRegionalAnswer(v,run,task) {
-  const result=await callGemini({action:'grade',paperId:v.id,questionId:task.id,userAnswer:run.answers[task.id]});
+  const result=await callGemini({action:'grade',paperId:v.id,questionId:task.id,userAnswer:regionalAnswerText(task,run.answers)});
   if (!Number.isFinite(result.score) || result.score<0 || result.score>task.points) throw new Error();
   return {...result,method:'ИИ'};
 }
@@ -135,12 +155,12 @@ function attachRegionalPaper(v) {
   form.onsubmit=e=>{
     e.preventDefault();
     if (run.status!=='in_progress') return;
-    const missing=v.tasks.flatMap(t=>t.fields).filter(f=>!run.answers[f.id]?.trim());
-    if (missing.length && !confirm(`Не заполнено полей: ${missing.length}. Пропущенные ответы получат 0 баллов. Завершить?`)) return;
+    const missing=v.tasks.flatMap(t=>run.answers[t.id]?.trim()?[]:t.fields.filter(f=>!run.answers[f.id]?.trim()));
+    if (missing.length && !confirm(`Не заполнено полей: ${missing.length}. Задания без ответов получат 0 баллов. Завершить?`)) return;
     run.status='completed'; run.completedAt=new Date().toISOString(); run.marks={};
     for (const t of v.tasks) {
       if (t.fields[0].type==='objective') run.marks[t.id]={method:'По ключу',score:regionalObjective(t,run.answers)};
-      else if (!run.answers[t.id]?.trim()) run.marks[t.id]={method:'Нет ответа',score:0};
+      else if (!regionalAnswerText(t,run.answers)) run.marks[t.id]={method:'Нет ответа',score:0};
     }
     run.currentTask=0;
     updateRegionalScore(v,run); render(); window.scrollTo(0,0);
@@ -149,7 +169,7 @@ function attachRegionalPaper(v) {
     form.oninput=e=>{
       if (!e.target.name) return;
       run.answers[e.target.name]=e.target.value;
-      const count=task.fields.filter(f=>run.answers[f.id]?.trim()).length;
+      const count=regionalFilled(task,run.answers);
       const nav=form.querySelector('[aria-current]');
       nav.classList.toggle('is-complete',count===task.fields.length);
       nav.classList.toggle('is-partial',count>0 && count<task.fields.length);
