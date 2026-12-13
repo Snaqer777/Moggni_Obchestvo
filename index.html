@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=region3" />
+  <link rel="stylesheet" href="styles.css?v=gen1" />
 </head>
 <body class="locked">
   <main id="account-gate">
@@ -88,11 +88,18 @@
     <div class="import-message" id="practice-message"></div><button class="primary-btn import-submit" id="practice-start">Начать тренировку</button>
   </section></div>
   <div class="modal-backdrop hidden" id="generator-modal" role="dialog" aria-modal="true" aria-labelledby="generator-title"><section class="import-card chooser-card">
-    <button class="modal-close" data-close-generator aria-label="Закрыть">×</button><div class="eyebrow">НОВОЕ ЗАДАНИЕ · ПО ШАБЛОНУ</div><h2 id="generator-title">Создать тренировочное</h2><p>Выбери область и тему — составим новое короткое задание с автоматической проверкой и пояснением. После ответа можно сразу перейти к следующему; количество не ограничено.</p>
+    <button class="modal-close" data-close-generator aria-label="Закрыть">×</button><div class="eyebrow">ТРЕНИРОВКА · GEMINI</div>
+    <h2 id="generator-title">Задание в формате ВсОШ</h2>
+    <p>Выбери уровень и область. ИИ составит новую задачу с развёрнутым ответом и критериями по архивному образцу. Это не официальное задание.</p>
+    <div class="generator-level">
+      <label class="form-label">Этап<select class="filter-select full-select" id="generator-stage"><option>Региональный этап</option><option>Заключительный этап</option></select></label>
+      <label class="form-label">Класс<select class="filter-select full-select" id="generator-grade"><option>9 класс</option><option selected>10 класс</option><option>11 класс</option></select></label>
+    </div>
     <label class="form-label">Область<select class="filter-select full-select" id="generator-area"></select></label>
-    <label class="form-label">Тема<select class="filter-select full-select" id="generator-topic"></select></label>
-    <p class="chooser-note">Задание создано по учебному шаблону и не является официальным вариантом ВсОШ.</p>
-    <div class="import-message" id="generator-message"></div><button class="primary-btn import-submit" id="generator-create">Создать задание</button>
+    <div class="chooser-note" id="generator-reference"></div>
+    <div class="import-message" role="status" id="generator-message"></div>
+    <button class="primary-btn import-submit" id="generator-create">Создать задание с ИИ</button>
+    <details id="generator-recent" hidden></details>
   </section></div>
   <div class="modal-backdrop hidden" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><section class="import-card">
     <button class="modal-close" data-close-import aria-label="Закрыть">×</button><div class="eyebrow">ВАШ МАТЕРИАЛ · В БАНК</div><h2 id="import-title">Добавить задания</h2><p>Импортируйте JSON с ключами. Закрытая Vercel-версия прототипа дополнительно поддерживает распознавание PDF/сканов через Gemini; распознанные ответы и баллы нужно сверять вручную.</p>
@@ -138,7 +145,7 @@
   </dialog>
   <div class="toast" id="toast" role="status"></div>
   <script src="runtime-config.js?v=finals1"></script>
-  <script src="data/variants/regional-2023-24-grade10-tour2.js"></script>
+  <script src="data/variants/regional-2023-24-grade10-tour2.js?v=2"></script>
   <script src="data/variants/regional-2024-25-grade10-tour2.js"></script>
   <script src="data/region/catalog.js?v=region3"></script>
   <script src="data/region/parts.js?v=subparts1"></script>
@@ -148,10 +155,11 @@
   <script src="data/olympiad-practice-variants.js?v=finals1"></script>
   <script src="data/listed-finals.js?v=bygrade2"></script>
   <script src="data/listed-tasks.js?v=bygrade2"></script>
-  <script src="data/vsosh-bank.js?v=archive1"></script>
+  <script src="data/vsosh-bank.js?v=jury2"></script>
+  <script src="data/generation.js?v=1"></script>
   <script src="data/izumrud/modules.js?v=iz1"></script>
   <script src="data/izumrud/section.js?v=iz1"></script>
   <script src="assets/auth-sdk.js"></script>
-  <script src="assets/account.js?v=region3"></script>
+  <script src="assets/account.js?v=gen1"></script>
 </body>
 </html>
