@@ -99,7 +99,15 @@ module.exports = async function handler(req, res) {
         return reply(res, 400, { error: 'Неизвестное задание.' });
       }
       body.task = {
-        prompt: `${paper.year}, ${paper.grade}, ${paper.tour}. ${task.title}, начало на стр. ${task.page} первого PDF, критерии со стр. ${paper.keyPages[paper.tasks.indexOf(task)]} второго PDF. Проверь все подпункты только этого задания.`,
+        prompt: [
+          `${paper.year}, ${paper.grade}, ${paper.tour}. ${task.title}, начало на стр. ${task.page} первого PDF, критерии со стр. ${paper.keyPages[paper.tasks.indexOf(task)]} второго PDF.`,
+          'Проверь все подпункты только этого задания.',
+          ...(task.fields.length>1 ? [
+            `Поля ответов: ${task.fields.map(f=>f.label).join(', ')}. Локальная нумерация дополнена номером задания.`,
+            'Учитывай также ранее сохранённый общий ответ, не начисляй баллы дважды.',
+            'В разборе укажи номера подпунктов, что засчитано и что пропущено. Верни одну итоговую оценку задания по ключу.',
+          ] : []),
+        ].join(' '),
         criteria: 'Первый PDF — условия, второй — официальные ключи. Используй критерии соответствующего задания и класса, включая уточнения жюри в конце. При расхождении применяй уточнения. Если нельзя установить критерии, оставь разбор пустым.',
         points: task.points, userAnswer: body.userAnswer,
       };
