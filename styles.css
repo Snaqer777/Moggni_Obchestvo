@@ -335,3 +335,10 @@ button.avatar:hover,button.avatar:focus-visible,#avatar-options [aria-pressed=tr
   .score-details td,.score-details th{padding:8px 3px}
   .score-details td{white-space:nowrap}
 }
+
+/* Keep long task labels and status badges inside each card. */
+.library-card{min-width:0;overflow-wrap:anywhere}
+.library-card .library-top,.library-card .library-footer{flex-wrap:wrap;gap:6px}
+.library-card .library-top > *{min-width:0;max-width:100%;box-sizing:border-box;white-space:normal}
+.library-card .tag{font-size:11px;line-height:1.5}
+.library-card .ai-origin-badge{margin-left:0}
