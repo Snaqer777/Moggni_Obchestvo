@@ -495,20 +495,25 @@ function renderManualTasks(){
   const bank=new Set(BANK_TASKS),listed=new Set(LISTED_TASKS);
   const sourceOf=new Map(all.map(t=>[t,bank.has(t)?'vsosh':listed.has(t)?'listed':t.aiGenerated?'ai':'other']));
   const counts={all:all.length,vsosh:0,listed:0,ai:0,other:0};all.forEach(t=>counts[sourceOf.get(t)]++);
-  const f={q:'',area:'all',grade:'all',source:'all',status:'all',...(state.manual||{})};
+  const f={q:'',area:'all',grade:'all',source:'all',olympiad:'all',status:'all',...(state.manual||{})};
   const areas=[...new Set(all.map(t=>t.topic).filter(x=>x&&x!=='Обществознание'))].sort((a,b)=>a.localeCompare(b,'ru'));
   if(!areas.includes(f.area))f.area='all';
   const sourceOptions=[['all','Все источники'],['vsosh','ВсОШ · банк'],['listed','Перечни'],['ai','ИИ-задания'],['other','Импорт и тренировки']];
+  const olympiadCounts={};all.filter(t=>sourceOf.get(t)==='listed').forEach(t=>{olympiadCounts[t.olympiad]=(olympiadCounts[t.olympiad]||0)+1});
+  const olympiads=Object.keys(olympiadCounts).sort((a,b)=>a.localeCompare(b,'ru'));
+  if(f.olympiad!=='all'&&!olympiads.includes(f.olympiad))f.olympiad='all';
   const tasks=all.filter(t=>!f.q||`${t.title} ${t.topic} ${t.prompt}`.toLowerCase().includes(f.q.toLowerCase()))
     .filter(t=>f.area==='all'||t.topic===f.area)
     .filter(t=>f.grade==='all'||taskGrades(t).includes(Number(f.grade)))
     .filter(t=>f.source==='all'||sourceOf.get(t)===f.source)
+    .filter(t=>f.source!=='listed'||f.olympiad==='all'||t.olympiad===f.olympiad)
     .filter(t=>f.status==='all'||(f.status==='solved'?!!store.attempts?.[t.id]:!store.attempts?.[t.id]));
   const solved=all.filter(t=>store.attempts?.[t.id]).length;
   const withKey=all.filter(t=>(Array.isArray(t.rubric)&&t.rubric.length)||t.answerKey).length;
   return `<div class="content"><div class="page-heading"><div><img class="heading-pusheen" src="assets/pusheen-artist.png" alt="" aria-hidden="true" loading="lazy"><div class="eyebrow">ПРАКТИКА · РАЗВЁРНУТЫЕ ОТВЕТЫ</div><h1>Задание с развернутым ответом</h1><p>Все задания с развёрнутым ответом в одном месте: архивы ВсОШ, перечни, импорт и тренировки ИИ. Ответ проверяется по критериям: ИИ-проверка с разбором или самостоятельная самооценка, если ИИ недоступен.</p></div><div class="heading-actions"><button class="soft-btn" id="practice-inline">⇄ Настроить тренировку</button></div></div>
     <div class="filter-row"><label class="search-box"><span>⌕</span><input id="manual-search" placeholder="Найти задание или текст" value="${safe(f.q)}"></label>
       <select class="filter-select" id="manual-source">${sourceOptions.map(([value,label])=>`<option value="${value}" ${f.source===value?'selected':''}>${label}${value==='all'?'':` · ${counts[value]}`}</option>`).join('')}</select>
+      ${f.source==='listed'?`<select class="filter-select" id="manual-olympiad"><option value="all">Все перечни</option>${olympiads.map(o=>`<option value="${safe(o)}" ${f.olympiad===o?'selected':''}>${safe(o)} · ${olympiadCounts[o]}</option>`).join('')}</select>`:''}
       <select class="filter-select" id="manual-area"><option value="all">Все области</option>${areas.map(x=>`<option value="${safe(x)}" ${f.area===x?'selected':''}>${safe(x)}</option>`).join('')}</select>
       <select class="filter-select" id="manual-grade"><option value="all" ${f.grade==='all'?'selected':''}>Все классы</option>${[9,10,11].map(g=>`<option value="${g}" ${String(f.grade)===String(g)?'selected':''}>${g} класс</option>`).join('')}</select>
       <select class="filter-select" id="manual-status"><option value="all" ${f.status==='all'?'selected':''}>Все статусы</option><option value="new" ${f.status==='new'?'selected':''}>Без ответа</option><option value="solved" ${f.status==='solved'?'selected':''}>Решённые</option></select>
@@ -517,10 +522,10 @@ function renderManualTasks(){
     ${tasks.length?`<div class="library-grid">${tasks.map(renderLibraryCard).join('')}</div>`:`<div class="empty-state"><img class="empty-pusheen" src="assets/pusheen-sleeping.png" alt="Спящий Пушин" loading="lazy"><b>Нет заданий с такими параметрами</b><p>Попробуй изменить фильтры или поисковый запрос.</p><button class="soft-btn" id="reset-manual-empty">Сбросить фильтры</button></div>`}</div>`;
 }
 function bindManualFilters(){
-  const reset=()=>{state.manual={q:'',area:'all',grade:'all',source:'all',status:'all'};render()};
+  const reset=()=>{state.manual={q:'',area:'all',grade:'all',source:'all',olympiad:'all',status:'all'};render()};
   const search=root.querySelector('#manual-search');
   if(search)search.addEventListener('input',e=>{state.manual={...(state.manual||{}),q:e.target.value};const pos=e.target.selectionStart;render();const input=root.querySelector('#manual-search');input.focus();input.setSelectionRange(pos,pos)});
-  ['source','area','grade','status'].forEach(key=>{const el=root.querySelector('#manual-'+key);if(el)el.addEventListener('change',()=>{state.manual={...(state.manual||{}),[key]:el.value};render();document.getElementById('manual-'+key)?.focus({preventScroll:true})})});
+  ['source','olympiad','area','grade','status'].forEach(key=>{const el=root.querySelector('#manual-'+key);if(el)el.addEventListener('change',()=>{state.manual={...(state.manual||{}),[key]:el.value};render();document.getElementById('manual-'+key)?.focus({preventScroll:true})})});
   root.querySelector('#reset-manual')?.addEventListener('click',reset);
   root.querySelector('#reset-manual-empty')?.addEventListener('click',reset);
 }
