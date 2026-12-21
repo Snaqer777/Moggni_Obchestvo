@@ -29,6 +29,11 @@ function izumrudSelection() {
   });
 }
 
+function izumrudQueueFrom(list) {
+  const unsolved = list.filter(t => store.attempts[t.id]?.best !== t.points);
+  return unsolved.length ? unsolved : list;
+}
+
 function renderIzumrud() {
   const {module = 1, type = 'all', status = 'all'} = state.izumrud || {};
   const tasks = izumrudSelection();
@@ -54,7 +59,7 @@ function renderIzumrud() {
       <label class="search-box"><span>⌕</span><input id="task-search" placeholder="Поиск в модуле по тексту или номеру" aria-label="Поиск в модуле" value="${safe(state.search)}"></label>
       <select class="filter-select" data-iz-filter="type" aria-label="Тип задания">${choices({all:'Все типы',short:'Краткий ответ',multiple:'Несколько вариантов'},type)}</select>
       <select class="filter-select" data-iz-filter="status" aria-label="Результат">${choices({all:'Все задания',new:'Без попыток',retry:'С ошибками',correct:'Решены верно'},status)}</select>
-      <button class="soft-btn" data-iz-start ${tasks.length ? '' : 'disabled'}>Тренировка · ${tasks.length} →</button>
+      <button class="soft-btn" data-iz-start ${tasks.length ? '' : 'disabled'}>Тренировка · ${izumrudQueueFrom(tasks).length} →</button>
     </div>
     <div class="iz-summary"><b>${safe(IZUMRUD_MODULES[module-1].name)}</b><span aria-live="polite">Найдено: ${tasks.length}</span></div>
     ${tasks.length ? `<div class="library-grid">${tasks.map(renderLibraryCard).join('')}</div>` :
@@ -79,7 +84,7 @@ function bindIzumrud() {
   });
   root.querySelector('[data-iz-reset]')?.addEventListener('click', () => selectModule(state.izumrud?.module || 1));
   root.querySelector('[data-iz-start]').onclick = () => {
-    activeQueue = izumrudSelection().map(t => t.id);
+    activeQueue = shuffleTasks(izumrudQueueFrom(izumrudSelection())).map(t => t.id);
     activeQueueIndex = 0;
     if (activeQueue.length) openTask(activeQueue[0]);
   };
