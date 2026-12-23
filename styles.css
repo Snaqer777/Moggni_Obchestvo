@@ -537,3 +537,43 @@ input:focus,textarea:focus,select:focus{border-color:#10b981;box-shadow:0 0 0 3p
 @keyframes modal-rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:767px){.import-card{max-height:calc(100dvh - 28px);overflow-y:auto}.login-card{width:min(440px,calc(100vw - 32px))!important}}
 @media(prefers-reduced-motion:reduce){.modal-backdrop:not(.hidden),.modal-backdrop:not(.hidden) .import-card,.modal-backdrop:not(.hidden) .task-modal-card{animation:none!important}}
+
+/* Rose accent pass: keep the warm neutral canvas and shift the primary brand color to rose */
+:root{--pink:#c95f86;--pink-dark:#a9436b;--pink-soft:#fff1f5;--plum:#713b59;--green:#c95f86}
+body{background:radial-gradient(ellipse at 87% 2%,rgba(201,95,134,.055),transparent 27%),#f8f9fa}
+.brand-mark{background:linear-gradient(145deg,#ffe4ec,#fff1f5);box-shadow:inset 0 0 0 1px rgba(201,95,134,.1)}
+.brand-mark svg{stroke:#a9436b}
+.nav-item.active{color:#a9436b;background:#fff1f5;box-shadow:inset 3px 0 #e58aaa}
+.nav-item:hover,.topic-nav button:hover{background:#faf4f6}
+.help-card{border-color:#f5dce5;background:linear-gradient(145deg,#fff1f5,#fff)}
+.help-card button{color:#a9436b}
+.avatar{background:linear-gradient(145deg,#f3a5bf,#b94f78)}
+.icon-button:hover{background:#fff1f5;border-color:#f2c7d7;color:#a9436b}
+.eyebrow,.text-link{color:#a9436b}
+.hero-card{background:linear-gradient(118deg,#873d5d 0%,#bd547d 52%,#e58aaa 100%);box-shadow:0 16px 36px rgba(169,67,107,.17)}
+.hero-kicker{color:#ffe0eb}.hero-card p{color:#fff7fa}
+.primary-btn{color:#a9436b}
+.primary-btn:hover{background:#fff1f5}
+.section-card:hover{border-color:#f0c4d3;box-shadow:0 10px 28px rgba(169,67,107,.075)}
+.progress-fill{background:linear-gradient(90deg,#f0a2bd,#c95f86)}
+.task-symbol{background:#fff1f5;color:#a9436b}
+.library-card:hover,.task-row:hover{border-color:#efb6ca;background:#fffafb;box-shadow:0 8px 20px rgba(169,67,107,.075)}
+.variant-task-meta,.practice-result li p strong{color:#a9436b}
+.variant-option:hover,.sim-option:hover{border-color:#efb6ca;background:#fff7fa}
+.full-question-nav button.is-current{outline-color:#e58aaa}
+.full-question-nav button.is-complete{border-color:#f0c4d3;background:#fff1f5;color:#a9436b}
+button,input,textarea,select{accent-color:#c95f86}
+.practice-ai-toggle input:checked+i{background:#c95f86}
+.practice-ai-toggle input:focus-visible+i{outline-color:#e58aaa}
+#generator-reference{background:#fff1f5}
+.score-details summary,#generator-recent summary{color:#a9436b}
+.score-details thead{background:#fff1f5;color:#713b59}
+.original-visual-links a{color:#a9436b}
+.sim-result-summary{background:#fff1f5}
+.sim-option:has(input:checked){border-color:#e58aaa;background:#fff7fa}
+.full-question-nav button:hover{border-color:#efb6ca;background:#fff7fa}
+.login-card .eyebrow,.login-card .login-link{color:#a9436b!important}
+.login-card .primary-btn{background:#c95f86!important;color:#fff!important}
+.login-card .primary-btn:hover{background:#a9436b!important}
+.login-card input:focus{border-color:#e58aaa!important;box-shadow:0 0 0 3px rgba(201,95,134,.15)!important}
+:focus-visible{outline-color:#e58aaa!important}
