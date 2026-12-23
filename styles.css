@@ -577,3 +577,6 @@ button,input,textarea,select{accent-color:#c95f86}
 .login-card .primary-btn:hover{background:#a9436b!important}
 .login-card input:focus{border-color:#e58aaa!important;box-shadow:0 0 0 3px rgba(201,95,134,.15)!important}
 :focus-visible{outline-color:#e58aaa!important}
+
+/* Additional official GIPHY sticker accent in the sidebar */
+.help-card:after{background-image:url("https://media.giphy.com/media/JUf2Buf4SI2KrI5af4/giphy_s.gif");background-position:center bottom;background-size:contain}
