@@ -695,3 +695,9 @@ input:focus,textarea:focus,select:focus{border-color:rgba(255,45,120,.55);box-sh
  .hero-card{border-radius:21px}
 }
 @media(prefers-reduced-motion:reduce){.reco:before{animation:none}.modal-backdrop:not(.hidden) .import-card,.modal-backdrop:not(.hidden) .task-modal-card{animation:none!important}}
+
+.reco:before{z-index:0;pointer-events:none}
+.reco>*{position:relative;z-index:1}
+button:not(:disabled):active{transform:scale(.97)}
+.task-row,.library-card{transform-origin:center}
+@media(prefers-reduced-motion:reduce){.sakura-layer{display:block!important}.sakura-layer i{animation:none!important;opacity:.24!important;top:var(--sakura-static-top,24%)}.sakura-layer i:nth-child(odd){--sakura-static-top:18%}.sakura-layer i:nth-child(even){--sakura-static-top:68%}}
