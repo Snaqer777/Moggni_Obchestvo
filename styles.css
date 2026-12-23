@@ -701,3 +701,7 @@ input:focus,textarea:focus,select:focus{border-color:rgba(207,78,129,.55);box-sh
 button:not(:disabled):active{transform:scale(.97)}
 .task-row,.library-card{transform-origin:center}
 @media(prefers-reduced-motion:reduce){.sakura-layer{display:block!important}.sakura-layer i{animation:none!important;opacity:.24!important;top:var(--sakura-static-top,24%)}.sakura-layer i:nth-child(odd){--sakura-static-top:18%}.sakura-layer i:nth-child(even){--sakura-static-top:68%}}
+
+/* White primary action on the home hero */
+.hero-card .primary-btn{background:#fff!important;color:#cf4e81!important;border:1px solid rgba(255,255,255,.82)!important;box-shadow:0 6px 18px rgba(77,28,52,.12)!important}
+.hero-card .primary-btn:hover{background:#fff8fb!important;color:#b84673!important}
