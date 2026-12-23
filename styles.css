@@ -344,3 +344,27 @@ button.avatar:hover,button.avatar:focus-visible,#avatar-options [aria-pressed=tr
 .library-card .library-top > *{min-width:0;max-width:100%;box-sizing:border-box;white-space:normal}
 .library-card .tag{font-size:11px;line-height:1.5}
 .library-card .ai-origin-badge{margin-left:0}
+
+
+/* Calm editorial palette and Pusheen accents */
+:root{--ink:#302b31;--muted:#6f6872;--pink:#bd7890;--pink-dark:#89586c;--pink-soft:#f5ecef;--line:#e8e3e3;--surface:#fffefa;--bg:#f7f6f2;--plum:#705460;--green:#638b78;--shadow:0 12px 32px rgba(49,39,45,.055)}
+body{background:radial-gradient(ellipse at 86% 5%,rgba(228,211,217,.2),transparent 30%),var(--bg);color:var(--ink)}
+.sidebar{background:rgba(255,254,250,.96);border-color:#e8e3e3}
+.main-content{max-width:1720px}
+.topbar{border-color:var(--line)}
+.nav-item,.topic-nav button{color:#655e67}
+.nav-item.active{background:#f2e7eb;color:#754d61}
+.nav-item:hover,.topic-nav button:hover{background:#f4f1ef}
+.hero-card{background:linear-gradient(112deg,#735a68 0%,#987181 62%,#bd8b98 100%);box-shadow:0 14px 30px rgba(81,58,70,.12)}
+.hero-kicker{color:#f4dce4}.hero-card p{color:#fff7f8}
+.primary-btn{color:#634b58;box-shadow:0 4px 12px rgba(38,28,34,.08)}
+.section-card,.modal-card,.task-modal,.filter-panel{background:var(--surface);border-color:var(--line);box-shadow:var(--shadow)}
+.metric{background:#f6f4f0}.progress-track{background:#eae6e3}.progress-fill{background:linear-gradient(90deg,#a77b8c,#729181)}
+.task-row{border-color:#ebe6e5}.task-row:hover{border-color:#cdb6bf;background:#fbf8f6}.task-symbol{background:#f3e9ed;color:#87566a}
+.help-card{background:linear-gradient(145deg,#f6eff0,#f8f5f0);border-color:#e8dcdf;padding-right:58px}.help-card:after{content:"";position:absolute;right:5px;bottom:2px;width:54px;height:58px;background:url("assets/pusheen-sleeping.png") center bottom/contain no-repeat;opacity:.88;pointer-events:none}
+.hero-starry-pusheen{top:8px;right:18px;width:78px;height:78px;filter:drop-shadow(0 5px 8px rgba(44,34,40,.16))}
+.week-corner-pusheen{top:-22px;right:10px;width:68px;height:62px;filter:drop-shadow(0 4px 6px rgba(44,34,40,.14))}
+.heading-pusheen{width:58px;height:58px;right:4px;top:-2px;filter:drop-shadow(0 3px 6px rgba(44,34,40,.12))}
+.page-heading{position:relative;padding-right:76px}
+:focus-visible{outline:3px solid #9a6a7d!important;outline-offset:2px}
+@media(max-width:767px){.hero-starry-pusheen{top:4px;right:8px;width:58px;height:58px}.week-corner-pusheen{top:-18px;right:10px;width:56px;height:52px}.heading-pusheen{width:48px;height:48px;right:0;top:2px}.page-heading{padding-right:58px}.help-card:after{width:44px;height:48px;right:3px}}
