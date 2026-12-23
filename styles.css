@@ -609,3 +609,25 @@ body{background:radial-gradient(ellipse at 10% 12%,rgba(252,231,239,.58),transpa
  100%{opacity:0;transform:translate3d(var(--sakura-drift),110vh,0) rotate(560deg)}
 }
 @media(prefers-reduced-motion:reduce){.sakura-layer{display:none!important}}
+
+/* Keep the falling petals gently visible across the whole viewport */
+.sakura-layer{opacity:1}
+.sakura-layer i{--sakura-size:15px;--sakura-duration:30s;background:linear-gradient(145deg,rgba(255,244,249,.98),rgba(222,112,151,.84));box-shadow:inset -2px -2px 3px rgba(169,67,107,.14),0 2px 7px rgba(169,67,107,.08)}
+.sakura-layer i:nth-child(1){--sakura-delay:-2s;--sakura-size:14px}
+.sakura-layer i:nth-child(2){--sakura-delay:-5s;--sakura-size:17px}
+.sakura-layer i:nth-child(3){--sakura-delay:-8s;--sakura-size:12px}
+.sakura-layer i:nth-child(4){--sakura-delay:-11s;--sakura-size:16px}
+.sakura-layer i:nth-child(5){--sakura-delay:-14s;--sakura-size:19px}
+.sakura-layer i:nth-child(6){--sakura-delay:-17s;--sakura-size:13px}
+.sakura-layer i:nth-child(7){--sakura-delay:-20s;--sakura-size:16px}
+.sakura-layer i:nth-child(8){--sakura-delay:-23s;--sakura-size:14px}
+.sakura-layer i:nth-child(9){--sakura-delay:-26s;--sakura-size:18px}
+.sakura-layer i:nth-child(10){--sakura-delay:-7s;--sakura-size:13px}
+.sakura-layer i:nth-child(11){--sakura-delay:-15s;--sakura-size:15px}
+.sakura-layer i:nth-child(12){--sakura-delay:-24s;--sakura-size:17px}
+@keyframes sakura-fall{
+ 0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0deg)}
+ 5%{opacity:.58}
+ 84%{opacity:.48}
+ 100%{opacity:0;transform:translate3d(var(--sakura-drift),110vh,0) rotate(560deg)}
+}
