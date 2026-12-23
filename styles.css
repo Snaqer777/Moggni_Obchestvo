@@ -578,8 +578,6 @@ button,input,textarea,select{accent-color:#c95f86}
 .login-card input:focus{border-color:#e58aaa!important;box-shadow:0 0 0 3px rgba(201,95,134,.15)!important}
 :focus-visible{outline-color:#e58aaa!important}
 
-/* Additional official GIPHY sticker accent in the sidebar */
-.help-card:after{background-image:url("https://media.giphy.com/media/JUf2Buf4SI2KrI5af4/giphy_s.gif");background-position:center bottom;background-size:contain}
 
 /* Soft sakura atmosphere — a few slow petals over the warm rose canvas */
 body{background:radial-gradient(ellipse at 10% 12%,rgba(252,231,239,.58),transparent 30%),radial-gradient(ellipse at 88% 78%,rgba(255,241,245,.72),transparent 34%),#faf9f6}
