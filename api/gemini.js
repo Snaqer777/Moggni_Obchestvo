@@ -257,8 +257,15 @@ module.exports = async function handler(req, res) {
         generationConfig,
       }),
     });
-    upstream = await send({systemInstruction,parts,generationConfig});
-    result = await upstream.json();
+    // Gemini can return a transient 503 while the model is overloaded. Retry twice
+    // with short exponential backoff; keep one overall request deadline via controller.
+    for (let attempt = 0; ; attempt++) {
+      upstream = await send({systemInstruction,parts,generationConfig});
+      result = await upstream.json();
+      if (upstream.status !== 503 || attempt >= 2) break;
+      const backoffMs = 500 * (2 ** attempt) + Math.floor(Math.random() * 250);
+      await new Promise(resolve => setTimeout(resolve, backoffMs));
+    }
     if (generation && upstream.ok) {
       const candidate = result?.candidates?.[0];
       try {
