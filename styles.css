@@ -580,3 +580,32 @@ button,input,textarea,select{accent-color:#c95f86}
 
 /* Additional official GIPHY sticker accent in the sidebar */
 .help-card:after{background-image:url("https://media.giphy.com/media/JUf2Buf4SI2KrI5af4/giphy_s.gif");background-position:center bottom;background-size:contain}
+
+/* Soft sakura atmosphere — a few slow petals over the warm rose canvas */
+body{background:radial-gradient(ellipse at 10% 12%,rgba(252,231,239,.58),transparent 30%),radial-gradient(ellipse at 88% 78%,rgba(255,241,245,.72),transparent 34%),#faf9f6}
+.sakura-layer{display:block!important;z-index:0;opacity:.72}
+.sakura-layer i{
+ --sakura-duration:29s;--sakura-size:11px;--sakura-drift:32px;
+ background:linear-gradient(145deg,rgba(255,247,250,.92),rgba(226,133,164,.66));
+ box-shadow:inset -2px -2px 3px rgba(169,67,107,.1),0 2px 6px rgba(169,67,107,.05);
+ filter:blur(.15px);
+}
+.sakura-layer i:nth-child(1){--sakura-duration:31s}
+.sakura-layer i:nth-child(2){--sakura-duration:37s}
+.sakura-layer i:nth-child(3){--sakura-duration:28s}
+.sakura-layer i:nth-child(4){--sakura-duration:35s}
+.sakura-layer i:nth-child(5){--sakura-duration:40s}
+.sakura-layer i:nth-child(6){--sakura-duration:32s}
+.sakura-layer i:nth-child(7){--sakura-duration:38s}
+.sakura-layer i:nth-child(8){--sakura-duration:34s}
+.sakura-layer i:nth-child(9){--sakura-duration:42s}
+.sakura-layer i:nth-child(10){--sakura-duration:36s}
+.sakura-layer i:nth-child(11){--sakura-duration:39s}
+.sakura-layer i:nth-child(12){--sakura-duration:33s}
+@keyframes sakura-fall{
+ 0%{opacity:0;transform:translate3d(0,-5vh,0) rotate(0deg)}
+ 8%{opacity:.34}
+ 88%{opacity:.28}
+ 100%{opacity:0;transform:translate3d(var(--sakura-drift),110vh,0) rotate(560deg)}
+}
+@media(prefers-reduced-motion:reduce){.sakura-layer{display:none!important}}
