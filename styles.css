@@ -746,3 +746,11 @@ body:has(.modal-backdrop:not(.hidden)) :is(.sakura-layer i,.reco:before,.hero-ca
 /* Modal performance: keep the dim scrim but skip four full-viewport backdrop blur layers */
 .modal-blur-frame{display:none!important;animation:none!important}
 .modal-blur-frame>i{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+
+/* Variant card actions: pair the primary action with its source links */
+.full-variant-actions{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:18px;padding-top:14px;border-top:1px solid rgba(29,29,31,.08)}
+.full-variant-source-links{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 16px}
+.full-variant-source-links a{color:#cf4e81;text-decoration:none;font-size:10px;font-weight:650;white-space:nowrap}
+.full-variant-source-links a:hover{text-decoration:underline}
+.full-variant-actions>[data-open-full-variant]{flex:0 0 auto;min-height:44px;padding-inline:20px}
+@media(max-width:600px){.full-variant-actions{align-items:flex-start;flex-direction:column;gap:10px}.full-variant-source-links{justify-content:flex-start}.full-variant-actions>[data-open-full-variant]{width:100%;justify-content:center}}
