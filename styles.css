@@ -715,27 +715,25 @@ button:not(:disabled):active{transform:scale(.97)}
 #generator-reference,.score-details thead{background:rgba(233,112,160,.08)}
 .reco:before{background:conic-gradient(from 120deg,rgba(184,153,255,.18),rgba(233,112,160,.11),rgba(116,185,255,.16),rgba(184,153,255,.18))}
 
-/* Site-wide & modal FPS optimization: lightweight glass, zero-filter AI aura, content-visibility for 1000+ cards, and disjoint 4-panel modal blur frame */
-.sidebar{background:rgba(255,255,255,.8);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.topbar{background:rgba(255,255,255,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.streak{background:rgba(255,255,255,.88);backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Smoothness & compositor optimization without changing visual design */
+html{scroll-behavior:auto}
+html,body,.app-shell{overflow-x:clip}
+@media(min-width:1051px){.sakura-layer{left:260px}}
+@media(min-width:768px) and (max-width:1050px){.sakura-layer{left:220px}}
+.sakura-layer i{filter:none;will-change:transform,opacity;backface-visibility:hidden}
 .section-card,.modal-card,.task-modal,.filter-panel,.import-card{backdrop-filter:none;-webkit-backdrop-filter:none}
-.hero-card,.hero-card:before,.hero-card:after,.hero-starry-pusheen,.week-corner-pusheen,.page-heading .heading-pusheen,.progress-fill{animation:none}
-.reco:before{inset:0;background:radial-gradient(circle at 18% 18%,rgba(184,153,255,.22),transparent 58%),radial-gradient(circle at 86% 24%,rgba(116,185,255,.2),transparent 56%),radial-gradient(circle at 62% 88%,rgba(233,112,160,.15),transparent 58%);filter:none;animation:none}
-.sakura-layer i{filter:none;box-shadow:none;will-change:transform,opacity}
-.sakura-layer i:nth-child(n+9){display:none}
-.library-card,.archive-card{content-visibility:auto;contain-intrinsic-size:auto 168px}
+.hero-card,.progress-fill{animation:none}
+.hero-card:before,.hero-card:after,.hero-starry-pusheen,.week-corner-pusheen,.page-heading .heading-pusheen{will-change:translate,rotate;backface-visibility:hidden}
+.reco:before{background:radial-gradient(circle,rgba(250,245,253,.92) 0%,rgba(250,245,253,0) 34%),conic-gradient(from 120deg,rgba(184,153,255,.18),rgba(233,112,160,.11),rgba(116,185,255,.16),rgba(184,153,255,.18));filter:none;will-change:transform;backface-visibility:hidden}
+.library-card,.archive-card{content-visibility:auto;contain-intrinsic-size:auto 186px}
 .modal-blur-frame{position:fixed;inset:0;z-index:19;pointer-events:none;contain:strict}
-.modal-blur-frame>i{position:absolute;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);pointer-events:none}
-.modal-backdrop:not(.hidden){background:rgba(29,29,31,.24);backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:backdrop-in .16s ease-out}
-#profile-editor::backdrop{background:rgba(29,29,31,.24);backdrop-filter:none;-webkit-backdrop-filter:none}
-.modal-backdrop:not(.hidden) .import-card,.modal-backdrop:not(.hidden) .task-modal-card{animation:apple-modal-in .18s var(--ease)}
-.task-modal-card,.import-card{overscroll-behavior:contain;contain:layout paint;transform:translateZ(0);will-change:scroll-position;box-shadow:0 16px 38px rgba(29,29,31,.16),0 1px 3px rgba(0,0,0,.05)!important}
-.task-top-pusheen{filter:none}
+.modal-blur-frame:not(.hidden){animation:backdrop-in .22s ease-out both}
+.modal-blur-frame>i{position:absolute;backdrop-filter:blur(12px) saturate(120%);-webkit-backdrop-filter:blur(12px) saturate(120%);pointer-events:none}
+.modal-backdrop:not(.hidden){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#profile-editor::backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+.task-modal-card,.import-card{overscroll-behavior:contain;will-change:transform,scroll-position;backface-visibility:hidden}
 .task-modal-card .task-head{padding-right:170px}
 @media(max-width:760px){.task-modal-card .task-head{padding-right:124px}}
 body.has-open-modal,body:has(.modal-backdrop:not(.hidden)),body:has(dialog[open]){overflow:hidden}
-body:has(.modal-backdrop:not(.hidden)) .sakura-layer,body:has(dialog[open]) .sakura-layer{display:none!important}
-body:has(.modal-backdrop:not(.hidden)) :is(.sidebar,.topbar,.streak,.sim-question-nav,.full-question-nav),body:has(dialog[open]) :is(.sidebar,.topbar,.streak,.sim-question-nav,.full-question-nav){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body:has(.modal-backdrop:not(.hidden)) :is(.sidebar,.topbar),body:has(dialog[open]) :is(.sidebar,.topbar){background:rgba(255,255,255,.96)}
-@media(prefers-reduced-motion:reduce){.modal-backdrop:not(.hidden),.modal-backdrop:not(.hidden) .import-card,.modal-backdrop:not(.hidden) .task-modal-card{animation:none!important}}
+body:has(.modal-backdrop:not(.hidden)) :is(.sakura-layer i,.reco:before,.hero-card:before,.hero-card:after,.hero-starry-pusheen,.week-corner-pusheen,.heading-pusheen),body:has(dialog[open]) :is(.sakura-layer i,.reco:before,.hero-card:before,.hero-card:after,.hero-starry-pusheen,.week-corner-pusheen,.heading-pusheen){animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.modal-blur-frame:not(.hidden),.modal-backdrop:not(.hidden),.modal-backdrop:not(.hidden) .import-card,.modal-backdrop:not(.hidden) .task-modal-card{animation:none!important}}
