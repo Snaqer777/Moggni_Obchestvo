@@ -742,3 +742,7 @@ body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 body.has-open-modal,body:has(.modal-backdrop:not(.hidden)),body:has(dialog[open]){overflow:hidden}
 body:has(.modal-backdrop:not(.hidden)) :is(.sakura-layer i,.reco:before,.hero-card:before,.hero-card:after,.hero-starry-pusheen,.week-corner-pusheen,.heading-pusheen),body:has(dialog[open]) :is(.sakura-layer i,.reco:before,.hero-card:before,.hero-card:after,.hero-starry-pusheen,.week-corner-pusheen,.heading-pusheen){animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.modal-blur-frame:not(.hidden),.modal-backdrop:not(.hidden),.modal-backdrop:not(.hidden) .import-card,.modal-backdrop:not(.hidden) .task-modal-card{animation:none!important}}
+
+/* Modal performance: keep the dim scrim but skip four full-viewport backdrop blur layers */
+.modal-blur-frame{display:none!important;animation:none!important}
+.modal-blur-frame>i{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
