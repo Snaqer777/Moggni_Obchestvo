@@ -1,5 +1,7 @@
 const DEFAULT_BASE_URL = 'https://api.taxal2.ru/v1';
 const DEFAULT_MODEL = 'gpt-6-luna';
+const DEFAULT_ARENA_BASE_URL = 'https://api.arena.ai/v1';
+const DEFAULT_ARENA_MODEL = 'arena-auto';
 const MAX_BODY_BYTES = 4_400_000;
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
@@ -46,27 +48,59 @@ function textAnswer(value) {
 }
 
 function parseJsonText(value) {
-  const cleaned = String(value || '')
-    .trim()
+  const raw = String(value || '').trim();
+  const cleaned = raw
     .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/, '');
-  return JSON.parse(cleaned);
+    .replace(/\s*```$/, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf('{');
+    const end = cleaned.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error('Invalid JSON');
+  }
 }
 
-function resolveChatEndpoint() {
-  const raw = String(process.env.OPENAI_BASE_URL || DEFAULT_BASE_URL).trim().replace(/\/+$/, '');
+function normalizeChatEndpoint(baseUrl) {
+  const raw = String(baseUrl || '').trim().replace(/\/+$/, '');
   if (raw.endsWith('/chat/completions')) return raw;
   if (/\/v\d+$/.test(raw)) return `${raw}/chat/completions`;
   return `${raw}/v1/chat/completions`;
 }
 
-function resolveModel() {
-  const raw = String(process.env.OPENAI_MODEL || DEFAULT_MODEL).trim();
-  if (!raw) return DEFAULT_MODEL;
-  // Normalize common human-readable spellings like "gpt 6 - luna" -> "gpt-6-luna".
-  return raw
+function resolveProvider(action) {
+  if (action === 'generate') {
+    const apiKey = String(process.env.ARENA_API_KEY || '').trim();
+    const endpoint = normalizeChatEndpoint(process.env.ARENA_BASE_URL || DEFAULT_ARENA_BASE_URL);
+    const rawModel = String(process.env.ARENA_MODEL || DEFAULT_ARENA_MODEL).trim();
+    const model = (rawModel || DEFAULT_ARENA_MODEL).replace(/^arena\s+auto$/i, 'arena-auto');
+    return {
+      kind: 'arena',
+      label: 'Arena API',
+      keyEnvName: 'ARENA_API_KEY',
+      apiKey,
+      endpoint,
+      model,
+    };
+  }
+  const apiKey = String(process.env.OPENAI_API_KEY || '').trim();
+  const endpoint = normalizeChatEndpoint(process.env.OPENAI_BASE_URL || DEFAULT_BASE_URL);
+  const rawModel = String(process.env.OPENAI_MODEL || DEFAULT_MODEL).trim();
+  const model = (rawModel || DEFAULT_MODEL)
     .replace(/^gpt\s*[- ]?\s*(\d+(?:\.\d+)?)\s*[- ]+\s*([a-z0-9-]+)$/i, (_, ver, name) => `gpt-${ver}-${name}`)
     .toLowerCase();
+  return {
+    kind: 'openai',
+    label: 'OpenAI API',
+    keyEnvName: 'OPENAI_API_KEY',
+    apiKey,
+    endpoint,
+    model,
+  };
 }
 
 function toOpenAISchema(node) {
@@ -153,11 +187,6 @@ module.exports = async function handler(req, res) {
     return reply(res, 405, { error: 'Разрешён только POST-запрос.' });
   }
 
-  const apiKey = String(process.env.OPENAI_API_KEY || '').trim();
-  if (!apiKey) {
-    return reply(res, 503, { error: 'На сервере не задан OPENAI_API_KEY.' });
-  }
-
   let body = req.body;
   if (typeof body === 'string') {
     try {
@@ -174,6 +203,15 @@ module.exports = async function handler(req, res) {
   }
 
   const { action } = body;
+  if (!['generate', 'grade', 'explain', 'check', 'extract'].includes(action)) {
+    return reply(res, 400, { error: 'Неизвестное действие.' });
+  }
+
+  const provider = resolveProvider(action);
+  if (!provider.apiKey) {
+    return reply(res, 503, { error: `На сервере не задан ${provider.keyEnvName}.` });
+  }
+
   let parts;
   let systemInstruction;
   let generationConfig;
@@ -307,7 +345,7 @@ module.exports = async function handler(req, res) {
     ].join('\n');
     parts = [{ text: prompt }];
     generationConfig = { temperature: 0.1, maxOutputTokens: 1800, responseMimeType: 'application/json' };
-  } else if (action === 'extract') {
+  } else {
     const { mimeType, data } = body.file || {};
     if (!ALLOWED_MIME_TYPES.has(mimeType) || typeof data !== 'string' || !data.length) {
       return reply(res, 400, { error: 'Поддерживаются PDF, JPEG, PNG и WebP.' });
@@ -329,56 +367,24 @@ module.exports = async function handler(req, res) {
       { inline_data: { mime_type: mimeType, data, filename: 'source.pdf' } },
     ];
     generationConfig = { temperature: 0.1, maxOutputTokens: 6000, responseMimeType: 'application/json' };
-  } else {
-    return reply(res, 400, { error: 'Неизвестное действие.' });
   }
 
-  const endpoint = resolveChatEndpoint();
-  const model = resolveModel();
-  const isReasoningModel = /^(o\d|gpt-5|gpt-6)/i.test(model);
+  const { endpoint, model, apiKey } = provider;
+  const isArena = provider.kind === 'arena';
+  const isReasoningModel = !isArena && /^(o\d|gpt-5|gpt-6)/i.test(model);
   const reasoningEffort = String(process.env.OPENAI_REASONING_EFFORT || 'low').trim();
   const controller = new AbortController();
-  const timeoutMs = action === 'explain' ? 45_000 : 55_000;
+  const timeoutMs = action === 'generate' ? 110_000 : action === 'explain' ? 45_000 : 55_000;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   let upstream;
   let rawData;
   try {
     // Returns a Gemini-compatible response wrapper so data/generate-task.js
-    // (including reviewTask) works unchanged on top of OpenAI Chat Completions.
+    // (including reviewTask) works unchanged on top of Chat Completions.
     const send = async ({ systemInstruction: sys, parts: reqParts, generationConfig: cfg = {} }) => {
-      const instructions = (sys?.parts || []).map((p) => p.text).filter(Boolean).join('\n');
-      const messages = [];
-      if (instructions) messages.push({ role: 'system', content: instructions });
-      messages.push({ role: 'user', content: partsToChatContent(reqParts) });
-
+      let instructions = (sys?.parts || []).map((p) => p.text).filter(Boolean).join('\n');
       const baseTokens = cfg.maxOutputTokens || 2048;
-      const requestBody = {
-        model,
-        messages,
-        max_completion_tokens: isReasoningModel ? Math.max(baseTokens, 8192) : baseTokens,
-      };
-      if (isReasoningModel) {
-        if (reasoningEffort) requestBody.reasoning_effort = reasoningEffort;
-        if (reasoningEffort === 'none' && typeof cfg.temperature === 'number') {
-          requestBody.temperature = cfg.temperature;
-        }
-      } else if (typeof cfg.temperature === 'number') {
-        requestBody.temperature = cfg.temperature;
-      }
-
-      if (cfg.responseSchema) {
-        requestBody.response_format = {
-          type: 'json_schema',
-          json_schema: {
-            name: 'response',
-            strict: true,
-            schema: toOpenAISchema(cfg.responseSchema),
-          },
-        };
-      } else if (cfg.responseMimeType === 'application/json') {
-        requestBody.response_format = { type: 'json_object' };
-      }
 
       const postChat = async (payload) => {
         const r = await fetch(endpoint, {
@@ -394,21 +400,85 @@ module.exports = async function handler(req, res) {
         return { response: r, data: d };
       };
 
-      let { response, data } = await postChat(requestBody);
-      if (!response.ok && response.status === 400 && cfg.responseSchema) {
-        const errMsg = String(data?.error?.message || '');
-        if (/response_format|json_schema|schema/i.test(errMsg)) {
-          const schemaHint = `\n\nВерни строго валидный JSON без пояснений и Markdown, строго по схеме:\n${JSON.stringify(toOpenAISchema(cfg.responseSchema))}`;
-          const fallbackMessages = messages[0]?.role === 'system'
-            ? [{ role: 'system', content: messages[0].content + schemaHint }, ...messages.slice(1)]
-            : [{ role: 'system', content: schemaHint.trim() }, ...messages];
-          ({ response, data } = await postChat({
-            ...requestBody,
-            messages: fallbackMessages,
-            response_format: { type: 'json_object' },
-          }));
+      let response;
+      let data;
+
+      if (isArena) {
+        // arena-auto routes dynamically across providers (Claude, Gemini, OpenAI, etc.),
+        // so embed the strict JSON schema in the system prompt rather than relying on
+        // OpenAI-only response_format.json_schema, and set max_tokens for cost bounds.
+        if (cfg.responseSchema) {
+          const schemaText = JSON.stringify(toOpenAISchema(cfg.responseSchema));
+          const schemaPrompt = `Верни строго один валидный JSON-объект без Markdown-разметки (\`\`\`) и без какого-либо текста до или после JSON, строго по схеме:\n${schemaText}`;
+          instructions = instructions ? `${instructions}\n\n${schemaPrompt}` : schemaPrompt;
+        }
+        const messages = [];
+        if (instructions) messages.push({ role: 'system', content: instructions });
+        messages.push({ role: 'user', content: partsToChatContent(reqParts) });
+
+        const arenaPayload = {
+          model,
+          messages,
+          max_tokens: Math.max(baseTokens, 4096),
+        };
+        ({ response, data } = await postChat(arenaPayload));
+
+        if (!response.ok && (response.status === 400 || response.status === 422)) {
+          const errMsg = String(data?.error?.message || data?.message || '');
+          if (/max_tokens|max_completion_tokens/i.test(errMsg)) {
+            const { max_tokens: _unused, ...rest } = arenaPayload;
+            ({ response, data } = await postChat({ ...rest, max_completion_tokens: Math.max(baseTokens, 8192) }));
+          }
+        }
+      } else {
+        const messages = [];
+        if (instructions) messages.push({ role: 'system', content: instructions });
+        messages.push({ role: 'user', content: partsToChatContent(reqParts) });
+
+        const requestBody = {
+          model,
+          messages,
+          max_completion_tokens: isReasoningModel ? Math.max(baseTokens, 8192) : baseTokens,
+        };
+        if (isReasoningModel) {
+          if (reasoningEffort) requestBody.reasoning_effort = reasoningEffort;
+          if (reasoningEffort === 'none' && typeof cfg.temperature === 'number') {
+            requestBody.temperature = cfg.temperature;
+          }
+        } else if (typeof cfg.temperature === 'number') {
+          requestBody.temperature = cfg.temperature;
+        }
+
+        if (cfg.responseSchema) {
+          requestBody.response_format = {
+            type: 'json_schema',
+            json_schema: {
+              name: 'response',
+              strict: true,
+              schema: toOpenAISchema(cfg.responseSchema),
+            },
+          };
+        } else if (cfg.responseMimeType === 'application/json') {
+          requestBody.response_format = { type: 'json_object' };
+        }
+
+        ({ response, data } = await postChat(requestBody));
+        if (!response.ok && response.status === 400 && cfg.responseSchema) {
+          const errMsg = String(data?.error?.message || '');
+          if (/response_format|json_schema|schema/i.test(errMsg)) {
+            const schemaHint = `\n\nВерни строго валидный JSON без пояснений и Markdown, строго по схеме:\n${JSON.stringify(toOpenAISchema(cfg.responseSchema))}`;
+            const fallbackMessages = messages[0]?.role === 'system'
+              ? [{ role: 'system', content: messages[0].content + schemaHint }, ...messages.slice(1)]
+              : [{ role: 'system', content: schemaHint.trim() }, ...messages];
+            ({ response, data } = await postChat({
+              ...requestBody,
+              messages: fallbackMessages,
+              response_format: { type: 'json_object' },
+            }));
+          }
         }
       }
+
       const text = extractChatText(data);
       const rawFinish = data?.choices?.[0]?.finish_reason;
       const finishReason = rawFinish === 'length' || data?.status === 'incomplete' ? 'MAX_TOKENS' : 'STOP';
@@ -417,7 +487,7 @@ module.exports = async function handler(req, res) {
         status: response.status,
         raw: data,
         json: async () => ({
-          ...(data?.error ? { error: data.error } : {}),
+          ...(data?.error ? { error: data.error } : data?.message ? { error: { message: data.message } } : {}),
           candidates: text || response.ok
             ? [{ finishReason, content: { parts: [{ text }] } }]
             : [],
@@ -430,22 +500,22 @@ module.exports = async function handler(req, res) {
     if (action === 'generate' && upstream.ok) {
       const candidate = rawData?.candidates?.[0];
       if (candidate?.finishReason === 'STOP') {
-        const draft = parseJsonText(candidate.content.parts.map((p) => p.text || '').join(''));
         try {
+          const draft = parseJsonText(candidate.content.parts.map((p) => p.text || '').join(''));
           const task = await require('../data/generate-task.js').reviewTask(generation.reference, draft, send);
           if (task) return reply(res, 200, { task });
         } catch (error) {
           if (error?.name === 'AbortError') throw error;
-          if (error?.status === 429) return reply(res, 429, { error: 'Лимит OpenAI исчерпан при проверке задачи.' });
+          if (error?.status === 429) return reply(res, 429, { error: 'Лимит Arena API исчерпан при проверке задачи.' });
         }
       }
       return reply(res, 502, { error: 'Не удалось подтвердить соответствие образцу и правильность решения. Попробуй ещё раз.' });
     }
   } catch (error) {
     if (error?.name === 'AbortError') {
-      return reply(res, 504, { error: `OpenAI не ответил за ${Math.round(timeoutMs / 1000)} секунд.` });
+      return reply(res, 504, { error: `${provider.label} не ответил за ${Math.round(timeoutMs / 1000)} секунд.` });
     }
-    return reply(res, 502, { error: 'Не удалось связаться с OpenAI API.' });
+    return reply(res, 502, { error: `Не удалось связаться с ${provider.label}.` });
   } finally {
     clearTimeout(timeout);
   }
@@ -454,11 +524,11 @@ module.exports = async function handler(req, res) {
     const message = String(rawData?.error?.message || '').replace(/[\r\n\t]+/g, ' ').slice(0, 260);
     if (upstream.status === 429) {
       return reply(res, 429, {
-        error: `Превышена квота OpenAI (${upstream.status}). ${message || 'Попробуйте позже или проверьте тариф и лимиты проекта.'}`,
+        error: `Превышена квота ${provider.label} (${upstream.status}). ${message || 'Попробуйте позже или проверьте лимиты ключа.'}`,
       });
     }
     return reply(res, upstream.status === 400 ? 400 : 502, {
-      error: `OpenAI API вернул ошибку ${upstream.status}. ${message || 'Проверьте модель и ключ OPENAI_API_KEY.'}`,
+      error: `${provider.label} вернул ошибку ${upstream.status}. ${message || `Проверьте модель и ключ ${provider.keyEnvName}.`}`,
     });
   }
 
