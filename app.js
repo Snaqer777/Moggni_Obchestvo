@@ -355,8 +355,10 @@ function renderFullVariantCatalog(){
     <span class="source-badge">Официальный вариант · полное прохождение</span>
     <h2>${safe(v.stage)} ${safe(v.year)} · ${safe(v.grade)} · ${safe(v.tour)}</h2>
     <p>${paperCount(v.tasks.length)} · ${fullVariantDuration(v)}максимум ${v.maxPoints} баллов. Официальные материалы ВсОШ. Задания с развёрнутым ответом проверяются по критериям организатора через ИИ; результат такой проверки требует самостоятельной сверки.</p>
-    <div class="archive-links"><a href="${safe(v.tasksUrl)}" target="_blank" rel="noopener noreferrer">Оригинал заданий${v.alt?' · 9 класс':''} ↗</a>${v.alt?`<a href="${v.altUrl}" target="_blank" rel="noopener noreferrer">10–11 классы ↗</a>`:''}</div>
-    <button class="primary-btn" data-open-full-variant="${safe(v.id)}">${paperStartLabel(v)} →</button>
+    <div class="full-variant-actions">
+      <button class="primary-btn" data-open-full-variant="${safe(v.id)}">${paperStartLabel(v)} →</button>
+      <div class="full-variant-source-links"><a href="${safe(v.tasksUrl)}" target="_blank" rel="noopener noreferrer">Оригинал заданий${v.alt?' · 9 класс':''} ↗</a>${v.alt?`<a href="${v.altUrl}" target="_blank" rel="noopener noreferrer">10–11 классы ↗</a>`:''}</div>
+    </div>
   </section>`).join('');
 }
 function fullVariantCheckItem(v,run,f){
