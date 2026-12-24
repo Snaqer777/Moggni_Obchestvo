@@ -894,22 +894,49 @@ function initProfileEditor() {
   apply();
 }
 initProfileEditor();
+let observedModalCard=null,modalCardRO=null;
 function syncModalBlurClip(){
-  const open=Boolean(document.querySelector('.modal-backdrop:not(.hidden), #profile-editor[open]'));
-  const tb=document.querySelector('.topbar'),ft=document.querySelector('.footer');
-  if(!open){
+  const frame=document.getElementById('modal-blur-frame');
+  const backdrop=document.querySelector('.modal-backdrop:not(.hidden)');
+  const dialogEl=document.getElementById('profile-editor');
+  const card=backdrop?backdrop.querySelector('.task-modal-card, .import-card'):(dialogEl?.open?dialogEl:null);
+  if(!card||!frame){
     document.body.classList.remove('has-open-modal');
-    tb?.classList.remove('modal-offscreen');
-    ft?.classList.remove('modal-offscreen');
+    frame?.classList.add('hidden');
+    if(observedModalCard&&modalCardRO){modalCardRO.unobserve(observedModalCard);observedModalCard=null;}
     return;
   }
-  const vr=document.getElementById('view-root');
-  const top=vr?vr.offsetTop:0,sy=window.scrollY,vh=window.innerHeight;
-  document.documentElement.style.setProperty('--vp-top',`${sy-top-96}px`);
-  document.documentElement.style.setProperty('--vp-bottom',`${sy-top+vh+96}px`);
-  if(tb)tb.classList.toggle('modal-offscreen',tb.offsetTop+tb.offsetHeight<sy-96);
-  if(ft)ft.classList.toggle('modal-offscreen',ft.offsetTop>sy+vh+96||ft.offsetTop+ft.offsetHeight<sy-96);
   document.body.classList.add('has-open-modal');
+  frame.classList.remove('hidden');
+  if(typeof ResizeObserver!=='undefined'){
+    modalCardRO||=new ResizeObserver(()=>syncModalBlurClip());
+    if(observedModalCard!==card){
+      if(observedModalCard)modalCardRO.unobserve(observedModalCard);
+      observedModalCard=card;
+      modalCardRO.observe(card);
+    }
+  }
+  let left,top,right,bottom;
+  if(backdrop&&card.offsetParent===backdrop){
+    left=card.offsetLeft;
+    top=card.offsetTop;
+    right=left+card.offsetWidth;
+    bottom=top+card.offsetHeight;
+  }else{
+    const r=card.getBoundingClientRect();
+    left=r.left;top=r.top;right=r.right;bottom=r.bottom;
+  }
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const L=Math.max(0,Math.floor(left)-1);
+  const T=Math.max(0,Math.floor(top)-1);
+  const R=Math.min(vw,Math.ceil(right)+1);
+  const B=Math.min(vh,Math.ceil(bottom)+1);
+  const midW=Math.max(0,R-L);
+  const [lEl,rEl,tEl,bEl]=frame.children;
+  lEl.style.cssText=L>0?`left:0;top:0;bottom:0;width:${L}px`:'display:none';
+  rEl.style.cssText=vw-R>0?`left:${R}px;top:0;bottom:0;right:0`:'display:none';
+  tEl.style.cssText=midW>0&&T>0?`left:${L}px;top:0;width:${midW}px;height:${T}px`:'display:none';
+  bEl.style.cssText=midW>0&&vh-B>0?`left:${L}px;top:${B}px;width:${midW}px;bottom:0`:'display:none';
 }
 (()=>{
   const mo=new MutationObserver(syncModalBlurClip);
