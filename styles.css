@@ -808,3 +808,8 @@ body:has(.modal-backdrop:not(.hidden)) :is(.sakura-layer i,.reco:before,.hero-ca
  .topbar .avatar-small{width:32px;height:32px}
 }
 @media(max-width:600px){.topbar .crumb span{display:none}.topbar .streak{display:none}}
+
+
+/* Pusheen pattern in the top header */
+.topbar{background-color:#fff8fb;background-image:linear-gradient(90deg,rgba(255,251,253,.92),rgba(255,248,251,.76) 48%,rgba(255,251,253,.92)),url('/assets/pusheen-header-pattern.jpg');background-size:100% 100%,520px auto;background-position:center,center 42%;background-repeat:no-repeat,repeat-x;box-shadow:0 5px 22px rgba(190,95,130,.045)}
+@media(max-width:720px){.topbar{background-size:100% 100%,390px auto;background-position:center,center 42%}}
