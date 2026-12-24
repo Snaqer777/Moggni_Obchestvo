@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f9f5f7" />
+  <title>Общество · Олимпиадная мастерская</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=soft-pusheen-modal-perf-1" />
+</head>
+<body class="locked">
+  <main id="account-gate">
+    <section class="login-card">
+      <img src="assets/pusheen-envelope.png" alt="" width="102">
+      <div class="eyebrow">Олимпиадная мастерская</div>
+      <h1 id="login-heading">Добро пожаловать!</h1>
+      <form id="login-form" hidden>
+        <label>Логин<input name="login" autocomplete="username" pattern="[A-Za-z0-9_]{3,24}" title="3–24 символа: латинские буквы, цифры и _" required placeholder="Например, student_1"></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Не менее 8 символов"></label>
+        <fieldset hidden disabled>
+          <label>Повтори пароль<input type="password" name="repeat" autocomplete="new-password" required></label>
+          <label>Код приглашения<input name="invite" autocomplete="off" required placeholder="Одноразовый код"></label>
+          <small>Логин: 3–24 символа, латиница, цифры или _. Сохрани пароль: восстановления по почте нет.</small>
+        </fieldset>
+        <label class="remember"><input type="checkbox" name="remember" checked>Запомнить меня</label>
+        <button class="primary-btn" type="submit">Войти</button>
+        <button class="login-link" type="button" id="login-switch">Создать аккаунт</button>
+      </form>
+      <p id="login-note" role="status">Проверяем вход…</p>
+      <button id="login-retry" class="soft-btn" hidden>Обновить страницу</button>
+      <button id="login-exit" class="login-link" hidden>Сменить аккаунт</button>
+    </section>
+  </main>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#home" aria-label="Общество, на главную">
+        <span class="brand-mark"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 26s-10-6.1-10-13.1A5.3 5.3 0 0 1 16 10a5.3 5.3 0 0 1 10 2.9C26 19.9 16 26 16 26Z"/><path d="M10.5 17.5h3l1.5-4 2.2 7 1.4-3h3"/></svg></span>
+        <span><b>общество</b><small>олимпиадная мастерская</small></span>
+      </a>
+      <div class="side-label">РАБОЧИЙ СТОЛ</div>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span>Главная</button>
+        <button class="nav-item" data-view="tasks"><span class="nav-icon">▤</span>Банк заданий <span class="nav-count" id="bank-count"></span></button>
+        <button class="nav-item" data-view="past-years"><span class="nav-icon">▣</span>Варианты прошлых лет</button>
+        <button class="nav-item" data-view="lists"><span class="nav-icon">◇</span>Перечни <span class="nav-count" id="listed-count"></span></button>
+    <button class="nav-item" data-view="manual"><span class="nav-icon">✎</span>Задание с развернутым ответом <span class="nav-count" id="manual-count"></span></button>
+        <button class="nav-item" data-view="izumrud"><span class="nav-icon" aria-hidden="true">♢</span>Изумруд <span class="nav-count" id="izumrud-count"></span></button>
+        <button class="nav-item" data-view="solved"><span class="nav-icon">✓</span>Решённые</button>
+        <button class="nav-item" data-view="resources"><span class="nav-icon">↗</span>Архивы и источники</button>
+        <button class="nav-item" data-view="progress"><span class="nav-icon">◔</span>Мой прогресс</button>
+      </nav>
+      <div class="side-label side-label-spaced">ТЕМЫ</div>
+      <nav class="topic-nav" aria-label="Фильтр по темам">
+        <button data-topic="Экономика"><i class="topic-dot dot-peach"></i>Экономика</button>
+        <button data-topic="Право"><i class="topic-dot dot-purple"></i>Право</button>
+        <button data-topic="Политика"><i class="topic-dot dot-blue"></i>Политика</button>
+        <button data-topic="Социология"><i class="topic-dot dot-green"></i>Социология</button>
+        <button data-topic="Философия"><i class="topic-dot dot-philosophy"></i>Философия</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="help-card"><span class="help-spark">✳</span><img class="pusheen-sidebar" src="assets/pusheen-envelope.png" alt="" aria-hidden="true" loading="lazy"><b>Маленький шаг —<br>большой прогресс</b><p>Даже 15 минут сегодня имеют значение.</p><button id="quick-start">Начать тренировку <span>↗</span></button></div>
+        <div class="profile-row"><button class="avatar" data-profile title="Мой профиль" aria-label="Мой профиль"></button><div><b>Мой профиль</b><small>Личный кабинет</small></div><button class="soft-btn" data-exit>Выйти</button></div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="menu-toggle" aria-label="Открыть меню">☰</button>
+        <div class="crumb"><span>Моя подготовка</span><b id="crumb-current">/ Главная</b></div>
+        <div class="top-actions"><span class="streak"><span>✦</span> <b id="streak-count">0</b> дней подряд <img id="streak-mascot" class="streak-mascot hidden" src="assets/pusheen-smile.png" alt="" aria-hidden="true"></span><button class="icon-button" id="import-open" aria-label="Импортировать задания" title="Импорт заданий">＋</button><button id="cloud-status" title="Синхронизация прогресса">Облако</button><button class="avatar avatar-small" data-profile title="Мой профиль" aria-label="Мой профиль"></button></div>
+      </header>
+      <div id="view-root"></div>
+      <footer class="footer"><span class="footer-brand"><img src="assets/pusheen-footer-heart.png" alt="" aria-hidden="true" loading="lazy">Сделано для вдумчивой подготовки</span><span>Личный прогресс <i>·</i> <button id="reset-progress">Сбросить прогресс</button></span><span class="illustration-credit">Часть иллюстраций: <a href="https://pngimg.com/images/heroes/pusheen" target="_blank" rel="noopener noreferrer">PNGimg.com</a> · CC BY-NC 4.0</span></footer>
+    </main>
+  </div>
+
+  <div class="sakura-layer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="modal-blur-frame hidden" id="modal-blur-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="modal-backdrop hidden" id="task-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><section class="task-modal-card"></section></div>
+  <div class="modal-backdrop hidden" id="training-modal" role="dialog" aria-modal="true" aria-labelledby="training-title"><section class="import-card chooser-card">
+    <button class="modal-close" data-close-training aria-label="Закрыть">×</button><div class="eyebrow">ПОДБОР ЗАДАНИЙ</div><h2 id="training-title">Настроить тренировку</h2><p>Выбери олимпиаду, область и, если хочешь, конкретную тему или класс. Задания можно перемешать.</p>
+    <label class="form-label">Олимпиада<select class="filter-select full-select" id="practice-source"><option value="all">Все источники</option><option value="vsosh">ВсОШ · банк заданий</option><optgroup label="Перечни" id="practice-source-listed"><option value="listed">Все перечни</option></optgroup></select></label>
+    <label class="form-label">Область<select class="filter-select full-select" id="practice-area"></select></label>
+    <label class="form-label"><span id="practice-topic-label">Тема</span><select class="filter-select full-select" id="practice-topic"></select></label>
+    <label class="practice-ai-toggle" for="practice-include-ai"><span><b>Включать задания, сгенерированные ИИ</b><small>Такие задания могут быть менее точными, чем архивные</small></span><input type="checkbox" id="practice-include-ai"><i aria-hidden="true"></i></label>
+    <label class="form-label">Порядок<select class="filter-select full-select" id="practice-order"><option value="random">Случайный порядок</option><option value="sequential">По порядку</option></select></label>
+    <label class="form-label">Количество заданий<select class="filter-select full-select" id="practice-count"><option value="all">Все подходящие</option><option value="5">5 заданий</option><option value="10">10 заданий</option></select></label>
+    <div class="import-message" id="practice-message"></div><button class="primary-btn import-submit" id="practice-start">Начать тренировку</button>
+  </section></div>
+  <div class="modal-backdrop hidden" id="generator-modal" role="dialog" aria-modal="true" aria-labelledby="generator-title"><section class="import-card chooser-card">
+    <button class="modal-close" data-close-generator aria-label="Закрыть">×</button><div class="eyebrow">ТРЕНИРОВКА · ARENA AUTO</div>
+    <h2 id="generator-title">Задание в формате ВсОШ</h2>
+    <p>Выбери уровень и область. ИИ составит новую задачу с развёрнутым ответом и критериями по архивному образцу. Это не официальное задание.</p>
+    <div class="generator-level">
+      <label class="form-label">Этап<select class="filter-select full-select" id="generator-stage"><option>Региональный этап</option><option>Заключительный этап</option></select></label>
+      <label class="form-label">Класс<select class="filter-select full-select" id="generator-grade"><option>9 класс</option><option selected>10 класс</option><option>11 класс</option></select></label>
+    </div>
+    <label class="form-label">Область<select class="filter-select full-select" id="generator-area"></select></label>
+    <div class="chooser-note" id="generator-reference"></div>
+    <div class="import-message" role="status" id="generator-message"></div>
+    <button class="primary-btn import-submit" id="generator-create">Создать задание с ИИ</button>
+    <details id="generator-recent" hidden></details>
+  </section></div>
+  <div class="modal-backdrop hidden" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><section class="import-card">
+    <button class="modal-close" data-close-import aria-label="Закрыть">×</button><div class="eyebrow">ВАШ МАТЕРИАЛ · В БАНК</div><h2 id="import-title">Добавить задания</h2><p>Импортируйте JSON с ключами. Закрытая Vercel-версия прототипа дополнительно поддерживает распознавание PDF/сканов через OpenAI; распознанные ответы и баллы нужно сверять вручную.</p>
+    <label class="upload-drop" for="json-file"><span class="upload-symbol">↑</span><b>Выберите JSON-файл с ключами</b><small>до 2 МБ</small><input id="json-file" type="file" accept=".json,application/json"></label>
+    <div class="ai-import-box" id="ai-import-section"><div class="eyebrow">ЧЕРНОВИК ИЗ PDF ИЛИ СКАНА · OPENAI</div><label class="form-label" for="ai-source-file">PDF/изображения (до 5 файлов, максимум 3 МБ каждый)</label><input id="ai-source-file" class="ai-file-input" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"><small class="ai-privacy-note">Файл будет отправлен в OpenAI через сервер Vercel. Бесплатная квота ограничена; не загружайте персональные или конфиденциальные документы.</small><button class="secondary-btn ai-extract-btn" id="ai-extract" type="button">Распознать задания</button><div class="import-message" id="ai-extract-message" role="status"></div><div id="ai-extract-result" class="ai-extract-result hidden"></div></div>
+    <details class="format-details"><summary>Посмотреть формат файла</summary><pre>{
+  "tasks": [{
+    "id": "my-task-01",
+    "title": "Название",
+    "topic": "Экономика",
+    "type": "numeric",
+    "level": "Региональный",
+    "points": 2,
+    "prompt": "Условие задачи...",
+    "answer": "120",
+    "explanation": "Разбор решения..."
+  }]
+}</pre><small>Типы: <code>single</code>, <code>multiple</code>, <code>numeric</code>. Для вариантов добавьте <code>options</code> — список строк, а <code>answer</code> укажите как номер варианта (для single) или массив номеров (для multiple).</small></details>
+    <div class="import-message" id="import-message"></div><button class="primary-btn import-submit" id="import-submit" disabled>Импортировать задания</button>
+  </section></div>
+  <dialog id="profile-editor" aria-labelledby="profile-title">
+    <form id="profile-form">
+      <button type="button" class="modal-close" data-dismiss aria-label="Закрыть">×</button>
+      <div class="eyebrow">Личный кабинет</div>
+      <h2 id="profile-title">Мой профиль</h2>
+      <div class="profile-photo">
+        <div id="avatar-preview" class="avatar"></div>
+        <div><button type="button" id="choose-photo" class="soft-btn">Загрузить фото</button>
+          <input id="profile-file" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+          <small>JPG, PNG или WebP · до 8 МБ</small></div>
+      </div>
+      <div id="avatar-options" role="group" aria-label="Выбрать аватарку"></div>
+      <label for="profile-name">Имя в приветствии</label>
+      <input id="profile-name" maxlength="32" autocomplete="nickname" required>
+      <small>Логин для входа: <b id="profile-login"></b> · не изменится</small>
+      <div id="profile-error" role="alert"></div>
+      <div class="profile-actions">
+        <button type="button" data-exit>Выйти</button>
+        <button type="button" class="soft-btn" data-dismiss>Отмена</button>
+        <button type="submit" class="primary-btn">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="runtime-config.js?v=openai1"></script>
+  <script src="data/variants/regional-2023-24-grade10-tour2.js?v=2"></script>
+  <script src="data/variants/regional-2024-25-grade10-tour2.js"></script>
+  <script src="data/region/catalog.js?v=region3"></script>
+  <script src="data/region/parts.js?v=subparts1"></script>
+  <script src="data/region/papers.js?v=subparts1"></script>
+  <script src="data/region/reader.js?v=region3"></script>
+  <script src="data/region/section.js?v=openai1"></script>
+  <script src="data/olympiad-practice-variants.js?v=finals1"></script>
+  <script src="data/listed-finals.js?v=bygrade2"></script>
+  <script src="data/listed-tasks.js?v=bygrade2"></script>
+  <script src="data/vsosh-bank.js?v=jury2"></script>
+  <script src="data/generation.js?v=1"></script>
+  <script src="data/izumrud/modules.js?v=iz1"></script>
+  <script src="data/izumrud/section.js?v=iz2"></script>
+  <script src="assets/auth-sdk.js"></script>
+  <script src="assets/account.js?v=design6"></script>
+</body>
+</html>
