@@ -3,6 +3,7 @@ name: Deploy website to GitHub Pages
 on:
   push:
     branches:
+      - codex/olympiad-trainer-architecture
       - arena/2dd74dea-moggni-obchestvo
   workflow_dispatch:
 

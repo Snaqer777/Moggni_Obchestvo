@@ -42,7 +42,7 @@ function regionalSummary(v,run) {
     <p>По ключу: ${r.auto} · ИИ: ${r.score-r.manual-r.auto} · Самопроверка: ${r.manual}</p>
     <p>Выбери номер для разбора. Оценку ИИ сверь с критериями жюри. При необходимости выставь балл самостоятельно.</p>
     ${r.pending?`<button type="button" class="primary-btn" data-batch>Проверить оставшиеся ответы с помощью ИИ</button>
-      <p role="status" data-batch-status>Ответы будут отправлены в Gemini по очереди. Переход к другому заданию остановит проверку.</p>`:''}
+      <p role="status" data-batch-status>Ответы будут отправлены в OpenAI по очереди. Переход к другому заданию остановит проверку.</p>`:''}
     <div class="full-task-controls"><a href="${v.keyUrl}" target="_blank" rel="noopener">Официальные критерии и ключ ↗</a>
     <button class="secondary-btn" data-restart>Перерешать вариант</button></div>
   </section>`;
@@ -82,7 +82,7 @@ function regionalAnswer(t,run,done) {
       <h3>Какие ошибки или неточности допущены</h3><p class="paper-text">${safe(mark.mistakes)}</p>
       <h3>Как сформулировать на максимальный балл</h3><p class="paper-text">${safe(mark.improved)}</p>`:''}
     ${regionalAnswerText(t,run.answers)?`<button type="button" class="primary-btn" data-grade>Проверить ответ с помощью ИИ</button>
-      <p role="status" data-feedback>В Gemini отправятся этот ответ, задания и критерии.</p>
+      <p role="status" data-feedback>На проверку ИИ отправятся этот ответ, задания и критерии.</p>
       <div class="paper-tools"><label>Самопроверка · из ${t.points} <input data-score type="number" min="0" max="${t.points}" step="0.5" value="${mark?.score??''}"></label>
       <button type="button" data-manual>Сохранить балл</button></div>`:''}`;
 }
@@ -196,7 +196,7 @@ function attachRegionalPaper(v) {
   grade.onclick=async()=>{
     if (batch) batch.disabled=true;
     grade.disabled=manual.disabled=true;
-    feedback.textContent='Gemini сверяет ответ с ключами жюри…';
+    feedback.textContent='ИИ сверяет ответ с ключами жюри…';
     try {
       const mark=await gradeRegionalAnswer(v,run,task);
       if (form.isConnected) record(mark);

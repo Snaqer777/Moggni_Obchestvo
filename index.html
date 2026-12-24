@@ -90,7 +90,7 @@
     <div class="import-message" id="practice-message"></div><button class="primary-btn import-submit" id="practice-start">Начать тренировку</button>
   </section></div>
   <div class="modal-backdrop hidden" id="generator-modal" role="dialog" aria-modal="true" aria-labelledby="generator-title"><section class="import-card chooser-card">
-    <button class="modal-close" data-close-generator aria-label="Закрыть">×</button><div class="eyebrow">ТРЕНИРОВКА · GEMINI</div>
+    <button class="modal-close" data-close-generator aria-label="Закрыть">×</button><div class="eyebrow">ТРЕНИРОВКА · OPENAI</div>
     <h2 id="generator-title">Задание в формате ВсОШ</h2>
     <p>Выбери уровень и область. ИИ составит новую задачу с развёрнутым ответом и критериями по архивному образцу. Это не официальное задание.</p>
     <div class="generator-level">
@@ -104,9 +104,9 @@
     <details id="generator-recent" hidden></details>
   </section></div>
   <div class="modal-backdrop hidden" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><section class="import-card">
-    <button class="modal-close" data-close-import aria-label="Закрыть">×</button><div class="eyebrow">ВАШ МАТЕРИАЛ · В БАНК</div><h2 id="import-title">Добавить задания</h2><p>Импортируйте JSON с ключами. Закрытая Vercel-версия прототипа дополнительно поддерживает распознавание PDF/сканов через Gemini; распознанные ответы и баллы нужно сверять вручную.</p>
+    <button class="modal-close" data-close-import aria-label="Закрыть">×</button><div class="eyebrow">ВАШ МАТЕРИАЛ · В БАНК</div><h2 id="import-title">Добавить задания</h2><p>Импортируйте JSON с ключами. Закрытая Vercel-версия прототипа дополнительно поддерживает распознавание PDF/сканов через OpenAI; распознанные ответы и баллы нужно сверять вручную.</p>
     <label class="upload-drop" for="json-file"><span class="upload-symbol">↑</span><b>Выберите JSON-файл с ключами</b><small>до 2 МБ</small><input id="json-file" type="file" accept=".json,application/json"></label>
-    <div class="ai-import-box" id="ai-import-section"><div class="eyebrow">ЧЕРНОВИК ИЗ PDF ИЛИ СКАНА · GEMINI</div><label class="form-label" for="ai-source-file">PDF/изображения (до 5 файлов, максимум 3 МБ каждый)</label><input id="ai-source-file" class="ai-file-input" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"><small class="ai-privacy-note">Файл будет отправлен в Gemini через сервер Vercel. Бесплатная квота ограничена; не загружайте персональные или конфиденциальные документы.</small><button class="secondary-btn ai-extract-btn" id="ai-extract" type="button">Распознать задания</button><div class="import-message" id="ai-extract-message" role="status"></div><div id="ai-extract-result" class="ai-extract-result hidden"></div></div>
+    <div class="ai-import-box" id="ai-import-section"><div class="eyebrow">ЧЕРНОВИК ИЗ PDF ИЛИ СКАНА · OPENAI</div><label class="form-label" for="ai-source-file">PDF/изображения (до 5 файлов, максимум 3 МБ каждый)</label><input id="ai-source-file" class="ai-file-input" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp"><small class="ai-privacy-note">Файл будет отправлен в OpenAI через сервер Vercel. Бесплатная квота ограничена; не загружайте персональные или конфиденциальные документы.</small><button class="secondary-btn ai-extract-btn" id="ai-extract" type="button">Распознать задания</button><div class="import-message" id="ai-extract-message" role="status"></div><div id="ai-extract-result" class="ai-extract-result hidden"></div></div>
     <details class="format-details"><summary>Посмотреть формат файла</summary><pre>{
   "tasks": [{
     "id": "my-task-01",
@@ -146,14 +146,14 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
-  <script src="runtime-config.js?v=finals1"></script>
+  <script src="runtime-config.js?v=openai1"></script>
   <script src="data/variants/regional-2023-24-grade10-tour2.js?v=2"></script>
   <script src="data/variants/regional-2024-25-grade10-tour2.js"></script>
   <script src="data/region/catalog.js?v=region3"></script>
   <script src="data/region/parts.js?v=subparts1"></script>
   <script src="data/region/papers.js?v=subparts1"></script>
   <script src="data/region/reader.js?v=region3"></script>
-  <script src="data/region/section.js?v=subparts1"></script>
+  <script src="data/region/section.js?v=openai1"></script>
   <script src="data/olympiad-practice-variants.js?v=finals1"></script>
   <script src="data/listed-finals.js?v=bygrade2"></script>
   <script src="data/listed-tasks.js?v=bygrade2"></script>
@@ -162,6 +162,6 @@
   <script src="data/izumrud/modules.js?v=iz1"></script>
   <script src="data/izumrud/section.js?v=iz1"></script>
   <script src="assets/auth-sdk.js"></script>
-  <script src="assets/account.js?v=gen1"></script>
+  <script src="assets/account.js?v=openai1"></script>
 </body>
 </html>
