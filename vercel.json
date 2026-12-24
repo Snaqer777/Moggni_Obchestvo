@@ -2,7 +2,7 @@
   "functions": {
     "api/gemini.js": {
       "includeFiles": "data/region/*.pdf",
-      "maxDuration": 65
+      "maxDuration": 120
     }
   }
 }
