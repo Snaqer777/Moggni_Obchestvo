@@ -357,7 +357,7 @@ function renderFullVariantCatalog(){
     <p>${paperCount(v.tasks.length)} · ${fullVariantDuration(v)}максимум ${v.maxPoints} баллов. Официальные материалы ВсОШ. Задания с развёрнутым ответом проверяются по критериям организатора через ИИ; результат такой проверки требует самостоятельной сверки.</p>
     <div class="full-variant-actions">
       <button class="primary-btn" data-open-full-variant="${safe(v.id)}">${paperStartLabel(v)} →</button>
-      <div class="full-variant-source-links"><a href="${safe(v.tasksUrl)}" target="_blank" rel="noopener noreferrer">Оригинал заданий${v.alt?' · 9 класс':''} ↗</a>${v.alt?`<a href="${v.altUrl}" target="_blank" rel="noopener noreferrer">10–11 классы ↗</a>`:''}</div>
+      <div class="full-variant-source-links"><a href="${safe(v.tasksUrl)}" target="_blank" rel="noopener noreferrer">Оригинал заданий${v.alt?' · 9 класс':''} ↗</a>${v.alt?`<a href="${safe(v.altUrl)}" target="_blank" rel="noopener noreferrer">Оригинал · 10–11 классы ↗</a>`:''}</div>
     </div>
   </section>`).join('');
 }
