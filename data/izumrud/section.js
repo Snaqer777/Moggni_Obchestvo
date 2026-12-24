@@ -74,7 +74,7 @@ function renderIzumrud() {
       <button class="soft-btn" data-iz-start ${tasks.length ? '' : 'disabled'}>Тренировка · ${izumrudQueueFrom(tasks).length} →</button>
     </div>
     <div class="iz-summary"><b>${modules.length===IZUMRUD_MODULES.length||!modules.length?'Все модули':modules.slice().sort((a,b)=>a-b).map(i=>safe(IZUMRUD_MODULES[i-1].name)).join(' · ')}</b><span aria-live="polite">Найдено: ${tasks.length}</span></div>
-    ${tasks.length ? `<div class="library-grid">${tasks.map(renderLibraryCard).join('')}</div>` :
+    ${tasks.length ? (typeof renderLibraryGridHtml === 'function' ? renderLibraryGridHtml(tasks) : `<div class="library-grid">${tasks.map(renderLibraryCard).join('')}</div>`) :
       '<div class="empty-state"><p>В этом модуле нет заданий по выбранным условиям.</p><button class="soft-btn" data-iz-reset>Сбросить фильтры</button></div>'}
   </div>`;
 }
