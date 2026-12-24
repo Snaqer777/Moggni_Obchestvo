@@ -763,3 +763,7 @@ body:has(.modal-backdrop:not(.hidden)) :is(.sakura-layer i,.reco:before,.hero-ca
 .full-variant-source-links a{position:relative;padding:9px 12px;border:1px solid rgba(255,255,255,.86);border-radius:999px;background:rgba(255,255,255,.56);box-shadow:inset 0 1px 0 rgba(255,255,255,.92),0 2px 6px rgba(169,67,107,.035);transition:background .22s var(--ease),transform .22s var(--ease),box-shadow .22s var(--ease)}
 .full-variant-source-links a:hover{background:rgba(255,255,255,.9);text-decoration:none;transform:translateY(-1px);box-shadow:inset 0 1px 0 #fff,0 5px 12px rgba(169,67,107,.08)}
 @media(max-width:600px){.full-variant-actions{padding:12px;border-radius:17px}.full-variant-source-links{width:100%}.full-variant-source-links a{align-self:flex-start}}
+
+/* More readable glass tint on the action strip */
+.full-variant-actions{background:linear-gradient(112deg,rgba(255,235,243,.74),rgba(255,255,255,.7) 48%,rgba(255,242,248,.72));backdrop-filter:blur(12px) saturate(145%);-webkit-backdrop-filter:blur(12px) saturate(145%);border-color:rgba(255,255,255,.98);box-shadow:0 9px 24px rgba(169,67,107,.085),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(207,78,129,.06)}
+@media(prefers-reduced-transparency:reduce){.full-variant-actions{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff7fa}}
