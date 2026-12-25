@@ -869,4 +869,6 @@ body:has(.modal-backdrop:not(.hidden)) :is(.sakura-layer i,.reco:before,.hero-ca
 @media(max-width:980px){.progress-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.progress-visual-grid{grid-template-columns:1fr}.progress-score-visual{justify-content:flex-start}.progress-score-card{display:flex;flex-direction:column}}
 @media(max-width:620px){.progress-card-heading{align-items:flex-start;flex-direction:column}.progress-segments{width:100%}.progress-segments button{flex:1}.progress-chart{gap:2px;padding-inline:2px}.progress-chart-bar small{font-size:8px}.progress-selected{flex-direction:column}.progress-picked-list{width:100%}.progress-no-attempts{text-align:left}.progress-topic-row{grid-template-columns:88px minmax(38px,1fr) 34px 32px;gap:6px;padding-inline:5px}.progress-topics-hint{line-height:1.4}.progress-score-visual{gap:14px}.progress-donut{flex-basis:108px;width:108px;height:108px}.progress-donut:before{inset:9px}}
 
-
+/* Keep only the single .pusheen-sidebar mascot inside .help-card */
+.help-card::after{content:none!important;display:none!important}
+.help-card .pusheen-sidebar{right:8px;bottom:8px;width:58px;height:54px}
