@@ -143,7 +143,7 @@ function openHseGenerator() {
   button.onclick=async()=>{
     const ref=hseReference(grade.value,format.value,reference.value);if(!ref)return;
     const req=++hseGenerationRequest;
-    button.disabled=true;grade.disabled=format.disabled=reference.disabled=true;message.textContent='ИИ составляет задание строго в выбранном формате и сверяет его с архивным образцом…';
+    button.disabled=true;grade.disabled=format.disabled=reference.disabled=true;message.textContent='ИИ составляет задание и сверяет его с архивным образцом. При сбое или отклонении попробует ещё раз автоматически…';
     try{
       const data=await callGemini({action:'generate',profile:'hse-sociology',grade:Number(grade.value),format:format.value,referenceId:ref.id});
       if(req!==hseGenerationRequest)return;

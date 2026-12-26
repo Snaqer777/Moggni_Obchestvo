@@ -388,7 +388,7 @@ module.exports = async function handler(req, res) {
   try {
     // Returns a Gemini-compatible response wrapper so data/generate-task.js
     // (including reviewTask) works unchanged on top of Chat Completions.
-    const send = async ({ systemInstruction: sys, parts: reqParts, generationConfig: cfg = {} }) => {
+    const send = async ({ systemInstruction: sys, parts: reqParts, generationConfig: cfg = {}, signal }) => {
       let instructions = (sys?.parts || []).map((p) => p.text).filter(Boolean).join('\n');
       const baseTokens = cfg.maxOutputTokens || 2048;
 
@@ -399,7 +399,7 @@ module.exports = async function handler(req, res) {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${apiKey}`,
           },
-          signal: controller.signal,
+          signal: signal || controller.signal,
           body: JSON.stringify(payload),
         });
         const d = await r.json().catch(() => ({}));
@@ -500,6 +500,18 @@ module.exports = async function handler(req, res) {
         }),
       };
     };
+
+    if (action === 'generate' && body.profile === 'hse-sociology') {
+      try {
+        const task = await generator.generateTask(generation, send, {
+          onFailure: detail => console.warn('[hse-generation]', JSON.stringify(detail)),
+        });
+        return reply(res, 200, { task });
+      } catch (error) {
+        if (error?.code) return reply(res, error.status || 502, { error: error.message, code: error.code });
+        throw error;
+      }
+    }
 
     upstream = await send({ systemInstruction, parts, generationConfig });
     rawData = await upstream.json();

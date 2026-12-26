@@ -20,7 +20,7 @@ const final=(year,grade,format)=>bank.finals.find(t=>t.year===year&&parseInt(t.g
 
 function candidate(ref){
   const format=ref.format;
-  const prompt={essay:'«Человек всегда участвует в обмене ожиданиями». Напишите эссе: как возникает взаимное доверие? Какие нормы поддерживают сотрудничество? Приведите пример и объясните его социологически.',text:'Прочитайте научный текст и ответьте: какова ключевая идея отрывка? Какой подход использует автор? Какие аргументы можно привести против этой интерпретации?',stats:'Проанализируйте статистику учебного опроса: найдите три тенденции, сравните социальные группы и объясните каждую тенденцию социологическими понятиями и теориями.',case:'Проинтерпретируйте кейс при помощи социологических теорий и понятий. Объясните причины поведения участников и связь ситуации с социальными институтами.'}[format];
+  const prompt={essay:'«Человек всегда участвует в обмене ожиданиями» (авторская учебная формулировка). Напишите эссе: как возникает взаимное доверие? Какие нормы поддерживают сотрудничество? Какой пример иллюстрирует это?',text:'Прочитайте научный текст и ответьте: какова ключевая идея отрывка? Какой подход использует автор? Какие аргументы можно привести против этой интерпретации?',stats:'Проанализируйте статистику учебного опроса: найдите три тенденции, сравните социальные группы и объясните каждую тенденцию социологическими понятиями и теориями.',case:'Проинтерпретируйте кейс при помощи социологических теорий и понятий. Объясните причины поведения участников и связь ситуации с социальными институтами.'}[format];
   const context={essay:'',text:'Социальные нормы возникают в повторяющихся взаимодействиях, но их поддержание зависит от санкций и ожиданий. В данной учебной научной формулировке показано, что взаимное доверие и санкции могут укреплять друг друга, если социальные группы признают общие правила.',stats:'Условный учебный опрос; данные в процентах, не являются данными ФОМ. Сравните возрастные группы и объясните различия.',case:'В небольшом городе открыли общественный центр, где жители разных поколений организовали совместные занятия. Молодые участники предложили новые правила, старшие настаивали на привычном порядке. После обсуждения возникла группа посредников, которая помогла сохранить сотрудничество и изменила статус участников.'}[format];
   return {format,points:ref.points,title:'Учебная ситуация о доверии',prompt,context,...(format==='stats'?{data:{headers:['Показатель','18–30','Старше 60'],rows:[['Участие','60','30'],['Доверие','50','45'],['Сотрудничество','65','35']]}}:{}),rubric:ref.rubric.map(([max])=>({max,criterion:'Критерий для новой учебной ситуации: оценивается корректное применение социологических понятий и аргументов.'}))};
 }
@@ -120,4 +120,98 @@ test('API: генерация и доверенная оценка Высшей 
   const graded=await api({action:'grade',profile:'hse-sociology',taskId:'hse-f-202425-10-case',userAnswer:'Мой анализ',task:{points:100,criteria:'MALICIOUS'}});assert.equal(graded.code,200);assert.equal(graded.data.score,12);
   assert.equal((await api({action:'grade',profile:'hse-sociology',taskId:'missing',userAnswer:'Ответ'})).code,400);
   const general=generation.gradingTask({taskId:'hse-f-202425-9-essay',userAnswer:'Ответ'});assert.match(general.criteria,/не опубликованы/);assert.match(general.criteria,/не выдумывай/);assert.equal(general.points,50);
+});
+
+const approved={sameFormat:true,sameDifficulty:true,selfContained:true,newTask:true,correctScoring:true};
+const rawResponse=(text,finish='stop')=>({ok:true,status:200,json:async()=>({choices:[{finish_reason:finish,message:{content:text}}]})});
+const upstreamError=status=>({ok:false,status,json:async()=>({error:{message:'upstream failure'}})});
+const essayRequest=()=>generation.requestFor({grade:10,format:'essay'});
+const essayBody={action:'generate',profile:'hse-sociology',grade:10,format:'essay',referenceId:'hse-f-202425-10-essay'};
+function arenaKey(t){const old=process.env.ARENA_API_KEY;process.env.ARENA_API_KEY='test';t.after(()=>{if(old===undefined)delete process.env.ARENA_API_KEY;else process.env.ARENA_API_KEY=old;});}
+function wrappedReview(value){return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:value}]}}]})};}
+
+test('Генератор эссе: пустой контекст допустим, вопросы и веса обязательны, рецензия допускает новую тему',async()=>{
+  const ref=essayRequest().reference,draft=candidate(ref);
+  assert.equal(generation.validate(ref,{...draft,context:null}).context,'');
+  assert.equal(generation.validate(ref,{...draft,context:undefined}).context,'');
+  assert.equal(generation.validate(ref,{...draft,prompt:draft.prompt.replace(/\?/g,'')}),null);
+  assert.equal(generation.validate(ref,{...draft,rubric:draft.rubric.map((r,i)=>i? r:{...r,max:99})}),null);
+  const result=await generation.reviewTask(ref,draft,async request=>{
+    assert.match(request.systemInstruction.parts[0].text,/новая тема или сюжет допускаются/);
+    assert.match(request.systemInstruction.parts[0].text,/точное совпадение темы с образцом не требуется/);
+    return wrappedReview('Ответ редактора:\n```json\n'+JSON.stringify(approved)+'\n```\nКонец.');
+  });
+  assert.ok(result);
+  assert.equal(await generation.reviewTask(ref,draft,async()=>wrappedReview(JSON.stringify({...approved,sameDifficulty:false}))),null);
+});
+
+test('API: неверный черновик автоматически пересоздаётся, затем проходит независимую проверку',async t=>{
+  arenaKey(t);const warnings=t.mock.method(console,'warn',()=>{});const ref=essayRequest().reference,draft=candidate(ref);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);
+    if(calls===1)return response({...draft,rubric:[]});
+    if(calls===2){assert.match(payload.messages[0].content,/ровно столько критериев/);return rawResponse('```json\n'+JSON.stringify(draft)+'\n```');}
+    assert.match(payload.messages[0].content,/независимый редактор/);return rawResponse('Результат:\n'+JSON.stringify(approved));
+  });
+  const result=await api(essayBody);assert.equal(result.code,200);assert.equal(result.data.task.format,'essay');assert.equal(result.data.task.points,50);assert.equal(calls,3);
+  assert.match(warnings.mock.calls[0].arguments[1],/draft_invalid/);assert.match(warnings.mock.calls[0].arguments[1],/rubric_count/);
+});
+
+test('API: техническая ошибка рецензента повторяется на том же задании, без третьей генерации',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0,generated=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);if(payload.messages[0].content.includes('независимый редактор'))return calls===2?upstreamError(503):response(approved);generated++;return response(draft);
+  });
+  const result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);assert.equal(generated,1);
+});
+
+test('API: некорректный JSON рецензента повторяется, а явный отказ запускает новую генерацию',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0,generated=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);if(payload.messages[0].content.includes('независимый редактор')){
+      if(calls===2)return rawResponse('не JSON');
+      if(calls===3)return response({...approved,sameDifficulty:false});
+      return response(approved);
+    }
+    generated++;if(generated===2)assert.match(payload.messages[0].content,/новая тема допускается/);return response(draft);
+  });
+  const result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,5);assert.equal(generated,2);
+});
+
+test('API: повторный отказ не обходится и возвращает отдельную причину',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?response({...approved,newTask:false}):response(draft);});
+  const result=await api(essayBody);assert.equal(result.code,502);assert.equal(result.data.code,'review_rejected');assert.match(result.data.error,/Автоматическая повторная попытка/);assert.equal(calls,4);
+});
+
+test('API: квота и некорректный запрос не повторяются; повторная проверка обязательна',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?upstreamError(429):response(draft);});
+  let result=await api(essayBody);assert.equal(result.code,429);assert.equal(result.data.code,'review_quota');assert.equal(calls,2);
+  calls=0;t.mock.method(global,'fetch',async()=>{calls++;return upstreamError(400);});
+  result=await api(essayBody);assert.equal(result.code,400);assert.equal(result.data.code,'draft_upstream');assert.equal(calls,1);
+});
+
+test('Генератор: тайм-аут отдельной попытки не отменяет весь запрос',async()=>{
+  const request=essayRequest(),draft=candidate(request.reference);let calls=0;
+  const send=async req=>{
+    calls++;
+    if(calls===1){await new Promise((_,reject)=>{req.signal.addEventListener('abort',()=>reject(Object.assign(new Error('timeout'),{name:'AbortError'})),{once:true});});}
+    if(calls===2)return wrappedReview(JSON.stringify(draft));
+    return wrappedReview(JSON.stringify(approved));
+  };
+  const result=await generation.generateTask(request,send,{budgetMs:150,draftTimeoutMs:15,reviewTimeoutMs:30,minTimeMs:1});
+  assert.equal(result.format,'essay');assert.equal(calls,3);
+});
+
+test('API: временный сбой генерации повторяется; некорректная рецензия не обходится',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  const fetchMock=t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;if(calls===1)return upstreamError(503);const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?response(approved):response(draft);
+  });
+  let result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
+  calls=0;fetchMock.mock.mockImplementation(async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?rawResponse('не JSON'):response(draft);
+  });
+  result=await api(essayBody);assert.equal(result.code,502);assert.equal(result.data.code,'review_json');assert.equal(calls,3);
 });
