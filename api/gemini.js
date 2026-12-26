@@ -216,15 +216,21 @@ module.exports = async function handler(req, res) {
   let systemInstruction;
   let generationConfig;
   let generation;
+  let generator;
 
   if (action === 'generate') {
-    generation = require('../data/generate-task.js').requestFor(body);
-    if (!generation) return reply(res, 400, { error: 'Для этих параметров нет проверенной пары задания и ключа.' });
+    generator = body.profile==='hse-sociology'?require('../data/hse-sociology/generate.js'):require('../data/generate-task.js');
+    generation = generator.requestFor(body);
+    if (!generation) return reply(res, 400, { error: body.profile==='hse-sociology'?'Выбери класс 9–11 и ровно один из четырёх форматов; образец должен соответствовать им.':'Для этих параметров нет проверенной пары задания и ключа.' });
     ({ parts, systemInstruction, generationConfig } = generation);
   } else if (action === 'grade') {
     // Only the published catalogue can choose files, question and scale.
     let documents = [];
-    if (body.paperId !== undefined) {
+    if (body.profile==='hse-sociology') {
+      body.task=require('../data/hse-sociology/generate.js').gradingTask(body);
+      if(!body.task)return reply(res,400,{error:'Неизвестное задание Высшей пробы или некорректные данные ответа.'});
+    }
+    if (body.profile!=='hse-sociology' && body.paperId !== undefined) {
       const paper = require('../data/region/papers.js').find((v) => v.id === body.paperId);
       const task = paper?.tasks.find((t) => t.id === body.questionId);
       if (!task || task.fields[0].type !== 'open') {
@@ -502,7 +508,7 @@ module.exports = async function handler(req, res) {
       if (candidate?.finishReason === 'STOP') {
         try {
           const draft = parseJsonText(candidate.content.parts.map((p) => p.text || '').join(''));
-          const task = await require('../data/generate-task.js').reviewTask(generation.reference, draft, send);
+          const task = await generator.reviewTask(generation.reference, draft, send);
           if (task) return reply(res, 200, { task });
         } catch (error) {
           if (error?.name === 'AbortError') throw error;
