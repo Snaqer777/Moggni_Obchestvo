@@ -1,7 +1,7 @@
 {
   "functions": {
     "api/gemini.js": {
-      "includeFiles": "data/region/*.pdf",
+      "includeFiles": "{data/region/*.pdf,data/hse-sociology/*.js}",
       "maxDuration": 120
     }
   }
