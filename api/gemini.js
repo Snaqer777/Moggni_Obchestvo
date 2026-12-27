@@ -2,6 +2,10 @@ const DEFAULT_BASE_URL = 'https://api.taxal2.ru/v1';
 const DEFAULT_MODEL = 'gpt-6-luna';
 const DEFAULT_ARENA_BASE_URL = 'https://api.arena.ai/v1';
 const DEFAULT_ARENA_MODEL = 'arena-auto';
+const hseModels = require('../data/hse-sociology/models.js');
+const hseModelResolver = hseModels.createResolver((...args) => global.fetch(...args));
+const arenaFormatMode = new Map();
+const arenaUnavailableModels = new Map();
 const MAX_BODY_BYTES = 4_400_000;
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
@@ -164,15 +168,42 @@ function partsToChatContent(parts) {
 }
 
 function extractChatText(data) {
-  const content = data?.choices?.[0]?.message?.content;
-  if (typeof content === 'string') return content;
-  if (Array.isArray(content)) {
-    return content
-      .map((part) => (typeof part === 'string' ? part : part?.text || ''))
-      .join('');
-  }
-  if (typeof data?.output_text === 'string') return data.output_text;
-  return '';
+  const choice = data?.choices?.[0];
+  const read = value => {
+    if (typeof value === 'string') return value;
+    if (Array.isArray(value)) return value.map(read).join('');
+    if (!value || typeof value !== 'object') return '';
+    if (typeof value.text === 'string') return value.text;
+    if (typeof value.text?.value === 'string') return value.text.value;
+    if (typeof value.content === 'string' || Array.isArray(value.content)) return read(value.content);
+    return '';
+  };
+  const content = read(choice?.message?.content) || read(choice?.text) || read(data?.output_text);
+  if (content) return content;
+  if (Array.isArray(data?.output)) return data.output.flatMap(item => Array.isArray(item?.content) ? item.content : []).map(read).join('');
+  return read(data?.output);
+}
+
+function modelAccessError(status, data) {
+  const code = String(data?.error?.code || data?.code || '').toLowerCase();
+  const message = String(data?.error?.message || data?.message || '').toLowerCase();
+  return status === 402 && /paid_credits_required|direct model|direct models/.test(code + ' ' + message) ||
+    [400, 403, 404, 422].includes(status) && /model[_ -]?(not[_ -]?(found|allowed|enabled)|restricted|fallback)|unsupported_model|unknown model|invalid model|model.*(?:not found|not available|not enabled|not allowed|does not exist)|(?:model|models).*(?:access|permission)/i.test(code + ' ' + message);
+}
+function unsupported(message, field) {
+  const text = String(message || '').toLowerCase();
+  if (field === 'format') return /response_format|response format|json_schema|json_object|structured output|schema.*(?:not supported|unsupported)|(?:not supported|unsupported).*schema/.test(text);
+  if (field === 'tokens') return /max_tokens|max_completion_tokens/.test(text);
+  if (field === 'temperature') return /temperature|sampling temperature/.test(text);
+  if (field === 'reasoning') return /reasoning_effort|reasoning effort/.test(text);
+  return false;
+}
+function retryAfter(headers) {
+  const value = headers?.get?.('retry-after') ?? headers?.['retry-after'] ?? headers?.['Retry-After'];
+  if (value == null || value === '') return undefined;
+  if (/^\d+(?:\.\d+)?$/.test(value)) return Math.max(0, Number(value) * 1000);
+  const date = Date.parse(value);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : undefined;
 }
 
 module.exports = async function handler(req, res) {
@@ -217,11 +248,20 @@ module.exports = async function handler(req, res) {
   let generationConfig;
   let generation;
   let generator;
+  let hseDraftModel;
+  let hseReviewModel;
+  const isHseGeneration = action === 'generate' && body.profile === 'hse-sociology';
 
   if (action === 'generate') {
     generator = body.profile==='hse-sociology'?require('../data/hse-sociology/generate.js'):require('../data/generate-task.js');
     generation = generator.requestFor(body);
     if (!generation) return reply(res, 400, { error: body.profile==='hse-sociology'?'Выбери класс 9–11 и ровно один из четырёх форматов; образец должен соответствовать им.':'Для этих параметров нет проверенной пары задания и ключа.' });
+    if (isHseGeneration) {
+      const explicit = hseModels.normalize(process.env.ARENA_HSE_MODEL);
+      const globalModel = hseModels.normalize(process.env.ARENA_MODEL);
+      hseDraftModel = explicit || (globalModel && !hseModels.isRouter(globalModel) ? globalModel : await hseModelResolver({ endpoint: provider.endpoint, apiKey: provider.apiKey, configured: provider.model }));
+      hseReviewModel = hseModels.normalize(process.env.ARENA_HSE_REVIEW_MODEL) || hseDraftModel;
+    }
     ({ parts, systemInstruction, generationConfig } = generation);
   } else if (action === 'grade') {
     // Only the published catalogue can choose files, question and scale.
@@ -380,7 +420,7 @@ module.exports = async function handler(req, res) {
   const isReasoningModel = !isArena && /^(o\d|gpt-5|gpt-6)/i.test(model);
   const reasoningEffort = String(process.env.OPENAI_REASONING_EFFORT || 'low').trim();
   const controller = new AbortController();
-  const timeoutMs = action === 'generate' ? 110_000 : action === 'explain' ? 45_000 : 55_000;
+  const timeoutMs = isHseGeneration ? 80_000 : action === 'generate' ? 110_000 : action === 'explain' ? 45_000 : 55_000;
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   let upstream;
@@ -388,7 +428,7 @@ module.exports = async function handler(req, res) {
   try {
     // Returns a Gemini-compatible response wrapper so data/generate-task.js
     // (including reviewTask) works unchanged on top of Chat Completions.
-    const send = async ({ systemInstruction: sys, parts: reqParts, generationConfig: cfg = {}, signal }) => {
+    const send = async ({ systemInstruction: sys, parts: reqParts, generationConfig: cfg = {}, signal, stage }) => {
       let instructions = (sys?.parts || []).map((p) => p.text).filter(Boolean).join('\n');
       const baseTokens = cfg.maxOutputTokens || 2048;
 
@@ -408,34 +448,65 @@ module.exports = async function handler(req, res) {
 
       let response;
       let data;
+      let selectedModel = model;
 
       if (isArena) {
-        // arena-auto routes dynamically across providers (Claude, Gemini, OpenAI, etc.),
-        // so embed the strict JSON schema in the system prompt rather than relying on
-        // OpenAI-only response_format.json_schema, and set max_tokens for cost bounds.
-        if (cfg.responseSchema) {
-          const schemaText = JSON.stringify(toOpenAISchema(cfg.responseSchema));
-          const schemaPrompt = `Верни строго один валидный JSON-объект без Markdown-разметки (\`\`\`) и без какого-либо текста до или после JSON, строго по схеме:\n${schemaText}`;
-          instructions = instructions ? `${instructions}\n\n${schemaPrompt}` : schemaPrompt;
-        }
-        const messages = [];
-        if (instructions) messages.push({ role: 'system', content: instructions });
-        messages.push({ role: 'user', content: partsToChatContent(reqParts) });
-
-        const arenaPayload = {
-          model,
-          messages,
-          max_tokens: Math.max(baseTokens, 4096),
-        };
-        ({ response, data } = await postChat(arenaPayload));
-
-        if (!response.ok && (response.status === 400 || response.status === 422)) {
-          const errMsg = String(data?.error?.message || data?.message || '');
-          if (/max_tokens|max_completion_tokens/i.test(errMsg)) {
-            const { max_tokens: _unused, ...rest } = arenaPayload;
-            ({ response, data } = await postChat({ ...rest, max_completion_tokens: Math.max(baseTokens, 8192) }));
+        let activeModel = isHseGeneration ? (stage === 'review' ? hseReviewModel : hseDraftModel) || model : model;
+        if (isHseGeneration && !hseModels.isRouter(activeModel) && (arenaUnavailableModels.get(endpoint + ':' + activeModel) || 0) > Date.now()) activeModel = hseModels.ROUTER;
+        const defaultMode = current => isHseGeneration && cfg.responseSchema ? (hseModels.isRouter(current) ? 'json_object' : 'json_schema') : 'prompt';
+        const formatKey = endpoint + ':' + activeModel;
+        let mode = arenaFormatMode.get(formatKey) || defaultMode(activeModel);
+        let tokenField = isHseGeneration && hseModels.reasoning(activeModel) ? 'max_completion_tokens' : 'max_tokens';
+        const tokenFields = new Set([tokenField]);
+        let allowTemperature = true, allowReasoning = true;
+        const schema = cfg.responseSchema ? toOpenAISchema(cfg.responseSchema) : null;
+        const makePayload = () => {
+          let prompt = instructions;
+          if (schema) {
+            const schemaHint = mode === 'json_schema' && isHseGeneration ? 'Верни строго один валидный JSON-объект без Markdown и текста вне JSON, по схеме response_format.' : `Верни строго один валидный JSON-объект без Markdown-разметки (\`\`\`) и без какого-либо текста до или после JSON, строго по схеме:\n${JSON.stringify(schema)}`;
+            prompt = prompt ? `${prompt}\n\n${schemaHint}` : schemaHint;
           }
+          const messages = [];
+          if (prompt) messages.push({ role: 'system', content: prompt });
+          messages.push({ role: 'user', content: partsToChatContent(reqParts) });
+          const tokenCount = isHseGeneration ? tokenField === 'max_completion_tokens' && stage === 'review' ? Math.max(baseTokens, 2048) : tokenField === 'max_completion_tokens' ? Math.max(baseTokens, 6000) : baseTokens : Math.max(baseTokens, 4096);
+          const payload = { model: activeModel, messages, [tokenField]: tokenCount };
+          if (isHseGeneration && schema && mode === 'json_schema') payload.response_format = { type: 'json_schema', json_schema: { name: stage === 'review' ? 'hse_review' : 'hse_task', strict: true, schema } };
+          if (isHseGeneration && schema && mode === 'json_object') payload.response_format = { type: 'json_object' };
+          if (isHseGeneration && !hseModels.isRouter(activeModel)) {
+            if (hseModels.reasoning(activeModel)) {
+              if (allowReasoning) payload.reasoning_effort = String(process.env.ARENA_HSE_REASONING_EFFORT || 'low').trim() || 'low';
+            } else if (allowTemperature && typeof cfg.temperature === 'number') payload.temperature = cfg.temperature;
+          }
+          return payload;
+        };
+        for (let i = 0; i < 5; i++) {
+          ({ response, data } = await postChat(makePayload()));
+          if (response.ok) break;
+          const message = String(data?.error?.message || data?.message || '') + ' ' + String(data?.error?.param || '');
+          if (isHseGeneration && !hseModels.isRouter(activeModel) && modelAccessError(response.status, data)) {
+            arenaUnavailableModels.set(endpoint + ':' + activeModel, Date.now() + 300_000);
+            activeModel = hseModels.ROUTER; mode = arenaFormatMode.get(endpoint + ':' + activeModel) || defaultMode(activeModel); tokenField = 'max_tokens'; tokenFields.clear(); tokenFields.add(tokenField); allowTemperature = true; allowReasoning = true; continue;
+          }
+          if (response.status !== 400 && response.status !== 422) break;
+          if (isHseGeneration && mode !== 'prompt' && unsupported(message, 'format')) {
+            mode = mode === 'json_schema' ? 'json_object' : 'prompt'; arenaFormatMode.set(endpoint + ':' + activeModel, mode); continue;
+          }
+          if (unsupported(message, 'tokens') && tokenField === 'max_tokens' && !tokenFields.has('max_completion_tokens')) {
+            tokenField = 'max_completion_tokens'; tokenFields.add(tokenField);
+            if (!isHseGeneration) {
+              const fallback = makePayload(); fallback.max_completion_tokens = Math.max(baseTokens, 8192); ({ response, data } = await postChat(fallback)); break;
+            }
+            continue;
+          }
+          if (isHseGeneration && unsupported(message, 'tokens') && tokenField === 'max_completion_tokens' && /max_completion_tokens/.test(message) && !tokenFields.has('max_tokens')) {
+            tokenField = 'max_tokens'; tokenFields.add(tokenField); continue;
+          }
+          if (isHseGeneration && allowTemperature && unsupported(message, 'temperature')) { allowTemperature = false; continue; }
+          if (isHseGeneration && allowReasoning && unsupported(message, 'reasoning')) { allowReasoning = false; continue; }
+          break;
         }
+        selectedModel = activeModel;
       } else {
         const messages = [];
         if (instructions) messages.push({ role: 'system', content: instructions });
@@ -486,12 +557,16 @@ module.exports = async function handler(req, res) {
       }
 
       const text = extractChatText(data);
-      const rawFinish = data?.choices?.[0]?.finish_reason;
-      const finishReason = rawFinish === 'length' || data?.status === 'incomplete' ? 'MAX_TOKENS' : 'STOP';
+      const rawFinish = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? data?.finish_reason ?? data?.candidates?.[0]?.finishReason;
+      const finishReason = /^(length|max_tokens|max_output_tokens)$/i.test(String(rawFinish || '')) || data?.status === 'incomplete' || data?.incomplete_details?.reason === 'max_output_tokens' ? 'MAX_TOKENS' : /content_filter|safety|refusal/i.test(String(rawFinish || '')) || data?.choices?.[0]?.message?.refusal ? 'SAFETY' : 'STOP';
       return {
         ok: response.ok,
         status: response.status,
         raw: data,
+        model: selectedModel,
+        retryAfterMs: retryAfter(response.headers),
+        traceId: response.headers?.get?.('x-arena-trace-id'),
+        errorCode: data?.error?.code,
         json: async () => ({
           ...(data?.error ? { error: data.error } : data?.message ? { error: { message: data.message } } : {}),
           candidates: text || response.ok
@@ -505,10 +580,14 @@ module.exports = async function handler(req, res) {
       try {
         const task = await generator.generateTask(generation, send, {
           onFailure: detail => console.warn('[hse-generation]', JSON.stringify(detail)),
+          onComplete: detail => console.info('[hse-generation-complete]', JSON.stringify(detail)),
         });
         return reply(res, 200, { task });
       } catch (error) {
-        if (error?.code) return reply(res, error.status || 502, { error: error.message, code: error.code });
+        if (error?.code) {
+          const message = error.details?.upstreamStatus === 402 ? 'Для генерации или проверки задания не хватает средств Arena API. Попробуй позже.' : error.message;
+          return reply(res, error.status || 502, { error: message, code: error.code, ...(error.details?.issue ? { issue: error.details.issue } : {}) });
+        }
         throw error;
       }
     }
