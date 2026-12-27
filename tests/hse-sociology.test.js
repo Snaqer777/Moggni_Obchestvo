@@ -13,10 +13,10 @@ const context=vm.runInNewContext([
   read('data/hse-sociology/section.js'),
   app.slice(app.indexOf('function normalizeShort(')).split('\n')[0],
   app.slice(app.indexOf('function answerCorrect(')).split('\n')[0],
-  '({hseSelection,hseQueueFrom,hseSettings,hseTasks,hseReference,hseObjectiveForm,renderHse,hseKeyAvailable,answerCorrect})'
+  '({hseSelection,hseQueueFrom,hseSettings,hseTasks,hseReference,hseObjectiveForm,renderHse,hseKeyAvailable,hseSourceLinks,hseTaskNotice,hseTable,hseFormatButtons,answerCorrect})'
 ].join('\n'),{HSE_BANK:bank,state,store,safe,taskTypeLabel:t=>t.type,pointsLabel:t=>`${t.points} баллов`,pct:t=>store.attempts[t.id]?.best||0});
 const task=(year,grade,number)=>bank.qualifying.find(t=>t.year===year&&parseInt(t.grade)===grade&&t.number===number);
-const final=(year,grade,format)=>bank.finals.find(t=>t.year===year&&parseInt(t.grade)===grade&&t.format===format);
+const final=(year,grade,format)=>{const list=bank.finals.filter(t=>t.year===year&&parseInt(t.grade)===grade&&t.format===format);return list.find(t=>t.edition!=='final')||list[0];};
 
 function candidate(ref){
   const format=ref.format;
@@ -26,8 +26,8 @@ function candidate(ref){
 }
 
 test('Высшая проба: отдельный банк, классы, годы и официальные источники',()=>{
-  assert.equal(bank.qualifying.length,194);assert.equal(bank.finals.length,32);
-  assert.equal(new Set([...bank.qualifying,...bank.finals].map(t=>t.id)).size,226);
+  assert.equal(bank.qualifying.length,194);assert.equal(bank.finals.length,72);
+  assert.equal(new Set([...bank.qualifying,...bank.finals].map(t=>t.id)).size,266);
   assert.deepEqual(bank.formats.map(f=>[f.id,f.points]),[['essay',50],['text',20],['stats',15],['case',15]]);
   for(const year of [...new Set(bank.qualifying.map(t=>t.year))])for(const grade of [9,10,11]){
     const list=bank.qualifying.filter(t=>t.year===year&&parseInt(t.grade)===grade);if(!list.length)continue;
@@ -36,7 +36,7 @@ test('Высшая проба: отдельный банк, классы, год
   }
   for(const t of [...bank.qualifying,...bank.finals]){
     assert.equal(t.olympiad,'Высшая проба');assert.equal(t.hse,true);assert.equal(t.officialArchive,true);
-    assert.match(t.sourceUrl,/^https:\/\/olymp\.hse\.ru\/mirror\/pubs\/share\//);assert.ok(t.sourceLabel&&t.year&&t.grade);
+    assert.match(t.sourceUrl,/^https:\/\/(olymp\.hse\.ru\/mirror\/pubs\/share\/|tasks\.olimpiada\.ru\/upload\/files\/tasks\/5448\/|rsr-olymp\.ru\/upload\/files\/tasks\/5448\/)/);assert.ok(t.sourceLabel&&t.year&&t.grade);
     if(t.stage==='qualifying'&&t.type!=='manual'&&t.keyStatus!=='unavailable')assert.ok(t.answer?.length,t.id);
     if(t.stage==='qualifying'&&t.type==='multiple'&&t.answer)assert.ok(t.answer.every(n=>t.options[n-1]),t.id);
     if(t.stage==='qualifying'&&['matching','blanks'].includes(t.type))assert.ok(t.answer.every(n=>t.choices[n-1]),t.id);
@@ -44,6 +44,8 @@ test('Высшая проба: отдельный банк, классы, год
       assert.equal(t.type,'manual');assert.equal(t.points,bank.formats.find(f=>f.id===t.format).points);
       if(t.rubric){assert.equal(t.keyStatus,'official');assert.ok(t.answerUrl);assert.ok(t.rubric.every(r=>Number.isInteger(r[0])&&r[0]>0&&r[1]));assert.ok(t.rubric.reduce((s,r)=>s+r[0],0)>=t.points);}
       else {assert.equal(t.keyStatus,'general');assert.equal(t.answerUrl,null);assert.match(t.answerKey,/Общие критерии/);assert.ok(t.recommendationUrl);}
+      if(t.exampleUrl)assert.match(t.exampleUrl,/18474479-sol-soci-(9|10|11)-final-20-21\.pdf$/);
+      if(t.dataUnavailable)assert.equal(t.data,undefined);
       if(t.data)assert.ok(t.data.rows.every(r=>r.length===t.data.headers.length),t.id);
     }
   }
@@ -52,9 +54,21 @@ test('Высшая проба: отдельный банк, классы, год
   assert.equal(task('2026/27',9,1).keyStatus,'official');
   assert.equal(task('2022/23',11,9).answer,null);assert.equal(task('2023/24',11,9).answer,null);
   assert.equal(task('2025/26',10,24).choices[1],'Ценности');
+  assert.equal(bank.finals.filter(t=>t.keyStatus==='official').length,44);
+  assert.equal(bank.finals.filter(t=>t.keyStatus==='general').length,28);
+  assert.equal(bank.finals.filter(t=>t.edition==='demo').length,12);
+  assert.equal(bank.finals.filter(t=>t.year==='2022/23'&&t.edition==='final').length,12);
+  assert.equal(bank.finals.filter(t=>t.year==='2023/24'&&parseInt(t.grade)===11).length,4);
   assert.ok(final('2024/25',9,'stats').data.rows.some(r=>r[0]==='Затрудняюсь ответить о питомцах'&&r.slice(1).every(n=>n===0)));
   assert.equal(final('2024/25',10,'case').rubric.reduce((s,r)=>s+r[0],0),20);
   assert.equal(final('2024/25',10,'case').points,15);
+  assert.equal(final('2023/24',11,'stats').id,'hse-f-202324-11-stats');
+  assert.equal(final('2022/23',10,'stats').id,'hse-f-202223-10-stats');
+  assert.equal(bank.finals.find(t=>t.year==='2022/23'&&parseInt(t.grade)===10&&t.format==='stats'&&t.edition==='final').id,'hse-f-202223-10-stats-final');
+  assert.equal(bank.finals.filter(t=>t.dataUnavailable).length,2);
+  const fears=final('2023/24',11,'stats');assert.equal(fears.data.headers.length,19);assert.deepEqual(fears.data.rows.find(r=>r[0]==='Собственное здоровье').slice(-6),[42,34,38,31,30,29]);assert.deepEqual(fears.data.rows.find(r=>r[0]==='Страх за детей (внуков)').slice(-6),[27,33,38,42,39,44]);
+  assert.equal(final('2025/26',9,'stats').data.headers.length,26);assert.equal(final('2025/26',10,'stats').data.headers.length,16);assert.equal(final('2025/26',11,'stats').data.headers.length,24);
+  assert.ok(bank.finals.filter(t=>t.dataUnavailable).every(t=>t.year==='2020/21'&&t.format==='stats'&&t.keyStatus==='general'));
 });
 
 test('Высшая проба: автопроверка, отсутствие ключа и соответствия',()=>{
@@ -84,6 +98,17 @@ test('Высшая проба: фильтры, очередь и независ�
   assert.equal(context.hseSelection().length,20);
   const one=context.hseSelection()[0];store.attempts[one.id]={best:one.points};
   assert.equal(context.hseQueueFrom([one]).length,1);assert.equal(context.hseQueueFrom([one,context.hseSelection()[1]]).length,1);
+  state.search='';state.hse={stage:'final',grades:[9,10,11],year:'2021/22'};
+  assert.equal(context.hseSelection().length,12);assert.ok(context.hseSelection().every(t=>t.edition==='demo'&&t.archiveYears.includes('2021/22')));
+  assert.equal(new Set(context.hseSelection().map(t=>t.id)).size,12);
+  assert.match(context.renderHse(),/Финал 2021\/22 · повтор в демоверсии 2022\/23/);
+  state.hse={stage:'final',grades:[9,10,11],year:'2022/23'};assert.equal(context.hseSelection().length,24);
+  state.search='2021/22';assert.equal(context.hseSelection().length,12);
+  state.hse.year='all';assert.equal(context.hseSelection().length,12);
+  state.search='';state.hse={stage:'final',grades:[9,10,11],year:'2025/26'};assert.equal(context.hseSelection().length,12);
+  state.hse={stage:'final',grades:[10,11],year:'2020/21',formats:['stats']};assert.equal(context.hseSelection().length,2);
+  assert.match(context.hseTaskNotice(context.hseSelection()[0]),/примеры решений/);assert.match(context.hseTaskNotice(context.hseSelection()[0]),/Таблица не воспроизведена/);
+  assert.match(context.hseSourceLinks(context.hseSelection()[0]),/Примеры решений · не критерии/);
   state.hse={};state.search='';store.attempts={};
   const html=context.renderHse();assert.match(html,/Высшая проба · Социология/);assert.match(html,/50 \+ 20 \+ 15 \+ 15/);assert.match(html,/Анализ и критика научного текста/);assert.ok(!html.includes('undefined'));
   assert.match(app,/!t\.hse/);assert.match(app,/\.\.\.hseTasks\(\)/);assert.match(read('index.html'),/data-view="hse"/);
@@ -125,7 +150,7 @@ test('API: генерация и доверенная оценка Высшей 
 const approved={sameFormat:true,sameDifficulty:true,selfContained:true,newTask:true,correctScoring:true};
 const rawResponse=(text,finish='stop')=>({ok:true,status:200,json:async()=>({choices:[{finish_reason:finish,message:{content:text}}]})});
 const upstreamError=status=>({ok:false,status,json:async()=>({error:{message:'upstream failure'}})});
-const essayRequest=()=>generation.requestFor({grade:10,format:'essay'});
+const essayRequest=()=>generation.requestFor({grade:10,format:'essay',referenceId:'hse-f-202425-10-essay'});
 const essayBody={action:'generate',profile:'hse-sociology',grade:10,format:'essay',referenceId:'hse-f-202425-10-essay'};
 function arenaKey(t){const old=process.env.ARENA_API_KEY;process.env.ARENA_API_KEY='test';t.after(()=>{if(old===undefined)delete process.env.ARENA_API_KEY;else process.env.ARENA_API_KEY=old;});}
 function wrappedReview(value){return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:value}]}}]})};}

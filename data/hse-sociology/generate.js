@@ -7,8 +7,8 @@ const normalizeGrade=value=>[9,10,11].includes(Number(value))?String(Number(valu
 const referenceFor=(grade,format,id)=>{
   const g=normalizeGrade(grade);
   if(!g||!formats.some(f=>f.id===format))return null;
-  const list=bank.finals.filter(t=>parseInt(t.grade)===Number(g)&&t.format===format&&t.rubric);
-  return id?list.find(t=>t.id===id)||null:[...list].sort((a,b)=>b.year.localeCompare(a.year))[0]||null;
+  const list=bank.finals.filter(t=>parseInt(t.grade)===Number(g)&&t.format===format&&bank.referenceEligible(t));
+  return id?list.find(t=>t.id===id)||null:[...list].sort((a,b)=>b.year.localeCompare(a.year)||Number(b.edition==='final')-Number(a.edition==='final'))[0]||null;
 };
 const text=(s,min,max)=>typeof s==='string'&&s.trim().length>=min&&s.length<=max;
 function dataText(data){
