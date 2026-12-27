@@ -117,6 +117,7 @@ test('Высшая проба: фильтры, очередь и независ�
 test('Генератор Высшей пробы: ровно четыре формата и реальные образцы',async()=>{
   for(const format of bank.formats){for(const grade of [9,10,11]){
     const req=generation.requestFor({grade,format:format.id});assert.ok(req,`${grade} ${format.id}`);assert.equal(req.reference.format,format.id);assert.equal(parseInt(req.reference.grade),grade);assert.ok(req.reference.rubric);assert.ok(req.reference.sourceUrl);assert.equal(req.generationConfig.responseSchema.properties.format.enum[0],format.id);
+    const archived=bank.finals.find(t=>t.id===req.reference.id),payload=JSON.parse(req.parts[0].text);assert.deepEqual(payload.reference,req.reference);assert.equal(payload.reference.prompt,archived.prompt);assert.equal(payload.reference.context,archived.context);assert.deepEqual(payload.reference.data,archived.data||null);assert.deepEqual(payload.reference.rubric,archived.rubric);assert.equal(req.generationConfig.maxOutputTokens,format.id==='stats'?4500:4000);
     const draft=candidate(req.reference);assert.ok(generation.validate(req.reference,draft));
     assert.equal(generation.validate(req.reference,{...draft,format:'wrong'}),null);
     assert.equal(generation.validate(req.reference,{...draft,points:99}),null);
@@ -139,7 +140,8 @@ test('Высшая проба: генератор 10 класса использ
     assert.deepEqual(req.generationConfig.responseSchema.properties.recommendationTopic.enum,ids);assert.match(req.systemInstruction.parts[0].text,/официальные рекомендации ВШЭ 2026\/27 для 10 класса/);
     assert.deepEqual(req.reference.rubric,generation.referenceFor(10,format.id).rubric);
     const draft=candidate(req.reference);assert.equal(generation.validate(req.reference,draft).recommendationTopic,4);
-    for(const value of [undefined,null,0,14,'4'])assert.equal(generation.validate(req.reference,{...draft,recommendationTopic:value}),null);
+    for(const value of [undefined,null,0,14])assert.equal(generation.validate(req.reference,{...draft,recommendationTopic:value}),null);
+    assert.equal(generation.validate(req.reference,{...draft,recommendationTopic:'4'}).recommendationTopic,4);
   }
   for(const grade of [9,11]){
     const req=generation.requestFor({grade,format:'essay'}),payload=JSON.parse(req.parts[0].text);
@@ -162,7 +164,7 @@ async function api(body){const res={setHeader(){},status(code){this.code=code;re
 const response=value=>({ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]})});
 
 test('API: генерация и доверенная оценка Высшей пробы не подменяются клиентом',async t=>{
-  const oldArena=process.env.ARENA_API_KEY,oldOpen=process.env.OPENAI_API_KEY;process.env.ARENA_API_KEY='test';process.env.OPENAI_API_KEY='test';t.after(()=>{if(oldArena===undefined)delete process.env.ARENA_API_KEY;else process.env.ARENA_API_KEY=oldArena;if(oldOpen===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldOpen;});
+  arenaKey(t);const oldOpen=process.env.OPENAI_API_KEY;process.env.OPENAI_API_KEY='test';t.after(()=>{if(oldOpen===undefined)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=oldOpen;});
   let calls=0;
   t.mock.method(global,'fetch',async(_,options)=>{
     const data=JSON.parse(options.body);calls++;
@@ -182,7 +184,7 @@ const rawResponse=(text,finish='stop')=>({ok:true,status:200,json:async()=>({cho
 const upstreamError=status=>({ok:false,status,json:async()=>({error:{message:'upstream failure'}})});
 const essayRequest=()=>generation.requestFor({grade:10,format:'essay',referenceId:'hse-f-202425-10-essay'});
 const essayBody={action:'generate',profile:'hse-sociology',grade:10,format:'essay',referenceId:'hse-f-202425-10-essay'};
-function arenaKey(t){const old=process.env.ARENA_API_KEY;process.env.ARENA_API_KEY='test';t.after(()=>{if(old===undefined)delete process.env.ARENA_API_KEY;else process.env.ARENA_API_KEY=old;});}
+function arenaKey(t){const old=process.env.ARENA_API_KEY,oldHse=process.env.ARENA_HSE_MODEL,oldReview=process.env.ARENA_HSE_REVIEW_MODEL;process.env.ARENA_API_KEY='test';process.env.ARENA_HSE_MODEL='arena-auto';delete process.env.ARENA_HSE_REVIEW_MODEL;t.after(()=>{if(old===undefined)delete process.env.ARENA_API_KEY;else process.env.ARENA_API_KEY=old;if(oldHse===undefined)delete process.env.ARENA_HSE_MODEL;else process.env.ARENA_HSE_MODEL=oldHse;if(oldReview===undefined)delete process.env.ARENA_HSE_REVIEW_MODEL;else process.env.ARENA_HSE_REVIEW_MODEL=oldReview;});}
 function wrappedReview(value){return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:value}]}}]})};}
 
 test('Генератор эссе: пустой контекст допустим, вопросы и веса обязательны, рецензия допускает новую тему',async()=>{
@@ -190,7 +192,7 @@ test('Генератор эссе: пустой контекст допусти�
   assert.equal(generation.validate(ref,{...draft,context:null}).context,'');
   assert.equal(generation.validate(ref,{...draft,context:undefined}).context,'');
   assert.equal(generation.validate(ref,{...draft,prompt:draft.prompt.replace(/\?/g,'')}),null);
-  assert.equal(generation.validate(ref,{...draft,rubric:draft.rubric.map((r,i)=>i? r:{...r,max:99})}),null);
+  assert.deepEqual(generation.validate(ref,{...draft,rubric:draft.rubric.map((r,i)=>i? r:{...r,max:99})}).rubric.map(r=>r[0]),ref.rubric.map(r=>r[0]));
   const result=await generation.reviewTask(ref,draft,async request=>{
     assert.match(request.systemInstruction.parts[0].text,/новая тема или сюжет допускаются/);
     assert.match(request.systemInstruction.parts[0].text,/точное совпадение темы с образцом не требуется/);
@@ -269,4 +271,146 @@ test('API: временный сбой генерации повторяется
     calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?rawResponse('не JSON'):response(draft);
   });
   result=await api(essayBody);assert.equal(result.code,502);assert.equal(result.data.code,'review_json');assert.equal(calls,3);
+});
+
+test('Генератор: короткий кейс, строки критериев и эквивалентные форматы не отвергаются',()=>{
+  const ref=generation.referenceFor(10,'case'),draft=candidate(ref);
+  const prompt='Проинтерпретируйте кейс социологическими теориями.';
+  const result=generation.validate(ref,{...draft,format:'Кейс',points:'15',prompt,recommendationTopic:'Социальные роли, нормы, ценности',rubric:draft.rubric.map(r=>r.criterion)});
+  assert.equal(result.prompt,prompt);assert.equal(result.points,15);assert.equal(result.recommendationTopic,4);assert.deepEqual(result.rubric.map(r=>r[0]),ref.rubric.map(r=>r[0]));
+  assert.ok(generation.validate(ref,{...draft,prompt:ref.prompt}));
+  assert.ok(generation.validate(ref,{...draft,prompt:prompt+' Не нужно писать эссе.'}));
+  assert.equal(generation.validate(ref,{...draft,context:ref.context}),null);
+  assert.ok(generation.gradingTask({grade:10,format:'case',referenceId:ref.id,generated:true,task:{...result,userAnswer:'Мой ответ'}}));
+});
+
+test('Генератор: восстанавливает текст и Markdown-таблицу, сохраняя исходные данные',()=>{
+  const textRef=generation.referenceFor(10,'text'),textDraft=candidate(textRef);
+  const excerpt='Социальные нормы возникают в повторяющихся взаимодействиях. Их поддержание зависит от санкций и ожиданий, а взаимное доверие укрепляется, когда группы признают общие правила и обсуждают их изменения.';
+  const recovered=generation.validate(textRef,{...textDraft,context:'',prompt:`Текст: ${excerpt}\nВопросы:\n1. Какова ключевая идея?\n2. Какой подход использует автор?\n3. Приведите аргументированную критику.`});
+  assert.equal(recovered.context,excerpt);assert.match(recovered.prompt,/критик/);
+  const statsRef=generation.referenceFor(9,'stats'),statsDraft=candidate(statsRef),table='| Показатель | 18–30 | 31–45 |\n| --- | --- | --- |\n| Участие | 60 | 30 |\n| Доверие | 50 | 45 |\n| Сотрудничество | 65 | 35 |';
+  const stats=generation.validate(statsRef,{...statsDraft,context:'Условный учебный опрос; данные в процентах.\n'+table,data:undefined});
+  assert.deepEqual(stats.data.headers,['Показатель','18–30','31–45']);assert.deepEqual(stats.data.rows[0],['Участие','60','30']);assert.doesNotMatch(stats.context,/\|/);
+  const wide={headers:Array.from({length:26},(_,i)=>i?`Группа ${i}`:'Показатель'),rows:[['Один',...Array(25).fill('10')],['Два',...Array(25).fill('20')],['Три',...Array(25).fill('30')]]};
+  assert.ok(generation.validate(statsRef,{...statsDraft,data:wide}));
+  assert.equal(generation.validate(statsRef,{...statsDraft,data:{headers:statsRef.data.headers,rows:statsRef.data.rows.map(r=>r.map(v=>String(v)))}}),null);
+});
+
+test('Генератор: 3–4 вопроса эссе, цитата в context и веса архива нормализуются без потери смысла',()=>{
+  const ref=essayRequest().reference,draft=candidate(ref);
+  const questions='1. Как возникает взаимное доверие.\n2. Какие нормы поддерживают сотрудничество.\n3. Какой пример иллюстрирует это.';
+  const quote='«Человек всегда участвует в обмене ожиданиями» (авторская учебная формулировка).';
+  const result=generation.validate(ref,{...draft,prompt:questions,context:quote,rubric:draft.rubric.map(r=>[String(r.max),r.criterion])});
+  assert.match(result.prompt,/Напишите эссе/);assert.equal(result.context,'');assert.deepEqual(result.rubric.map(r=>r[0]),ref.rubric.map(r=>r[0]));
+  assert.ok(generation.validate(ref,{...draft,prompt:quote+' Напишите эссе: 1. Как возникает взаимное доверие? 2. Какие нормы поддерживают сотрудничество. 3. Какой пример иллюстрирует это.'}));
+  assert.equal(generation.validate(ref,{...draft,prompt:quote+' Напишите эссе: 1. Как возникает взаимное доверие? 2. Какие нормы поддерживают сотрудничество.'}),null);
+  const swapped=[draft.rubric[1],draft.rubric[0],...draft.rubric.slice(2)].map((r,i)=>({...r,criterion:`Критерий номер ${i}: отдельное содержание для проверки порядка.`}));
+  const reordered=generation.validate(ref,{...draft,rubric:swapped});assert.match(reordered.rubric[0][1],/номер 1/);assert.match(reordered.rubric[1][1],/номер 0/);
+});
+
+test('Генератор: целевая вторая попытка сохраняет образец, рекомендации и предыдущий черновик',async()=>{
+  const request=essayRequest(),draft=candidate(request.reference);let calls=0;
+  const result=await generation.generateTask(request,async req=>{
+    calls++;
+    if(calls===1)return wrappedReview(JSON.stringify({...draft,rubric:[]}));
+    if(calls===2){const payload=JSON.parse(req.parts[0].text);assert.deepEqual(payload.reference,request.reference);assert.deepEqual(payload.recommendations,request.recommendations);assert.deepEqual(payload.previousCandidate.rubric,[]);assert.match(req.systemInstruction.parts[1].text,/Исправь только отмеченные поля/);return wrappedReview(JSON.stringify({...draft,rubric:draft.rubric.map(r=>r.criterion)}));}
+    const payload=JSON.parse(req.parts[0].text);assert.deepEqual(payload.reference,request.reference);assert.deepEqual(payload.recommendations,request.recommendations);assert.deepEqual(payload.candidate.rubric.map(r=>r[0]),request.reference.rubric.map(r=>r[0]));return wrappedReview(JSON.stringify(approved));
+  });
+  assert.equal(result.points,50);assert.equal(calls,3);
+});
+
+test('Генератор: рецензия принимает эквивалентные булевы значения и увеличивает лимит только при повторе',async()=>{
+  const request=essayRequest(),draft=candidate(request.reference);let calls=0;
+  const result=await generation.generateTask(request,async req=>{
+    calls++;if(calls===1)return wrappedReview(JSON.stringify(draft));
+    if(calls===2){assert.equal(req.generationConfig.maxOutputTokens,1024);return wrappedReview('не JSON');}
+    assert.equal(req.generationConfig.maxOutputTokens,2048);return wrappedReview(JSON.stringify({review:{same_format:'true',same_difficulty:'true',self_contained:'true',new_task:'true',correct_scoring:'true'}}));
+  });
+  assert.equal(result.format,'essay');assert.equal(calls,3);
+});
+
+test('API: прямой быстрый режим использует JSON Schema и падает обратно без потери данных',async t=>{
+  arenaKey(t);process.env.ARENA_HSE_MODEL='gpt-4.1-mini';const oldBase=process.env.ARENA_BASE_URL;process.env.ARENA_BASE_URL='https://hse-schema-test.invalid/v1';t.after(()=>{if(oldBase===undefined)delete process.env.ARENA_BASE_URL;else process.env.ARENA_BASE_URL=oldBase;});
+  const draft=candidate(essayRequest().reference);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const data=JSON.parse(options.body);assert.equal(data.model,'gpt-4.1-mini');assert.deepEqual(JSON.parse(data.messages[1].content).reference,essayRequest().reference);
+    if(calls===1){assert.equal(data.max_tokens,4000);assert.equal(data.temperature,0.45);assert.equal(data.response_format.type,'json_schema');assert.equal(data.messages[0].content.split('"additionalProperties"').length,1);return {ok:false,status:400,json:async()=>({error:{message:'Unsupported parameter: response_format'}})};}
+    if(calls===2){assert.equal(data.max_tokens,4000);assert.equal(data.temperature,0.45);assert.equal(data.response_format.type,'json_object');assert.match(data.messages[0].content,/additionalProperties/);return response({...draft,rubric:draft.rubric.map(r=>r.criterion)});}
+    assert.equal(data.max_tokens,1024);assert.equal(data.temperature,0);return response(approved);
+  });
+  const result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
+});
+
+test('API: короткий Retry-After повторяется, а повторный неверный черновик сообщает причину',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  const fetchMock=t.mock.method(global,'fetch',async(_,options)=>{calls++;if(calls===1)return {ok:false,status:429,headers:{get:name=>name==='retry-after'?'0.001':null},json:async()=>({error:{message:'rate limit'}})};const data=JSON.parse(options.body);return data.messages[0].content.includes('независимый редактор')?response(approved):response(draft);});
+  let result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
+  calls=0;fetchMock.mock.mockImplementation(async()=>{calls++;return response({...draft,rubric:[]});});
+  result=await api(essayBody);assert.equal(result.code,502);assert.equal(result.data.code,'draft_invalid');assert.equal(result.data.issue,'rubric_count');assert.equal(calls,2);
+});
+
+test('Модели: каталог выбирает быстрый доступный не-кодовый вариант, кеширует и безопасно возвращает router',async()=>{
+  const models=require('../data/hse-sociology/models.js');let calls=0;
+  const resolver=models.createResolver(async()=>{calls++;return {ok:true,json:async()=>({data:[{id:'arena-auto'},{id:'gpt-5-codex'},{id:'gemini-2.5-flash'},{id:'gpt-4.1-mini'}]})};});
+  const options={endpoint:'https://catalog.invalid/v1/chat/completions',apiKey:'test',configured:'arena-auto'};
+  assert.equal(await resolver(options),'gpt-4.1-mini');assert.equal(await resolver(options),'gpt-4.1-mini');assert.equal(calls,1);
+  assert.equal(await resolver({...options,configured:'explicit-model'}),'explicit-model');assert.equal(calls,1);
+  assert.equal(models.choose([{id:'gpt-5-codex'},{id:'arena-auto'}]),'arena-auto');
+  const failed=models.createResolver(async()=>{throw Error('offline');});assert.equal(await failed(options),'arena-auto');
+});
+
+test('API: пустой успешный ответ и обрыв различаются; второй черновик и проверка проходят',async t=>{
+  arenaKey(t);const warnings=t.mock.method(console,'warn',()=>{}),completed=t.mock.method(console,'info',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);if(calls===1)return rawResponse('', 'stop');
+    if(calls===2){assert.match(payload.messages[0].content,/только один JSON-объект/);return rawResponse(JSON.stringify(draft));}
+    return response(approved);
+  });
+  let result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
+  assert.match(warnings.mock.calls[0].arguments[1],/draft_json/);assert.match(warnings.mock.calls[0].arguments[1],/STOP/);
+  assert.match(completed.mock.calls[0].arguments[1],/"attempt":2/);assert.match(completed.mock.calls[0].arguments[1],/"reviewCalls":1/);assert.match(completed.mock.calls[0].arguments[1],/arena-auto/);
+  calls=0;t.mock.method(global,'fetch',async()=>{calls++;return rawResponse('{"title":', 'length');});
+  result=await api(essayBody);assert.equal(result.data.code,'draft_incomplete');assert.equal(calls,2);
+});
+
+test('API: прямой 402 переключается на router, а общий недостаток средств не повторяется',async t=>{
+  arenaKey(t);process.env.ARENA_HSE_MODEL='gpt-4.1-mini';const oldBase=process.env.ARENA_BASE_URL;process.env.ARENA_BASE_URL='https://hse-billing-test.invalid/v1';t.after(()=>{if(oldBase===undefined)delete process.env.ARENA_BASE_URL;else process.env.ARENA_BASE_URL=oldBase;});
+  t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  const fetchMock=t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);if(calls===1){assert.equal(payload.model,'gpt-4.1-mini');return {ok:false,status:402,json:async()=>({error:{code:'paid_credits_required',message:'Direct models require paid credits.'}})};}
+    assert.equal(payload.model,'arena-auto');return payload.messages[0].content.includes('независимый редактор')?response(approved):response(draft);
+  });
+  let result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
+  calls=0;fetchMock.mock.mockImplementation(async()=>{calls++;return {ok:false,status:402,headers:{get:()=> 'trace-402'},json:async()=>({error:{code:'insufficient_credits',message:'Insufficient balance'}})};});
+  result=await api(essayBody);assert.equal(result.code,502);assert.equal(result.data.code,'draft_upstream');assert.match(result.data.error,/не хватает средств/);assert.equal(calls,1);
+});
+
+test('API: собирает несколько частей ответа и не путает 0 Retry-After с отсутствующим',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  const fetchMock=t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);if(calls===1)return {ok:false,status:429,headers:{get:()=> '0'},json:async()=>({error:{message:'rate limit'}})};
+    if(payload.messages[0].content.includes('независимый редактор'))return response(approved);
+    const value=JSON.stringify(draft),split=Math.floor(value.length/2);return {ok:true,status:200,json:async()=>({output:[{content:[{text:{value:value.slice(0,split)}}]},{content:[{text:value.slice(split)}]}]})};
+  });
+  let result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
+  calls=0;fetchMock.mock.mockImplementation(async(_,options)=>{calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?response(approved):{ok:true,status:200,json:async()=>({choices:[{message:{content:''}}],output_text:JSON.stringify(draft)})};});
+  result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,2);
+  calls=0;fetchMock.mock.mockImplementation(async()=>{calls++;return upstreamError(429);});result=await api(essayBody);assert.equal(result.code,429);assert.equal(calls,1);
+});
+
+test('API: отдельная модель рецензии и корректный токен-лимит reasoning',async t=>{
+  arenaKey(t);process.env.ARENA_HSE_MODEL='gpt-5-mini';process.env.ARENA_HSE_REVIEW_MODEL='gpt-4.1-mini';const oldBase=process.env.ARENA_BASE_URL;process.env.ARENA_BASE_URL='https://hse-reasoning-test.invalid/v1';t.after(()=>{if(oldBase===undefined)delete process.env.ARENA_BASE_URL;else process.env.ARENA_BASE_URL=oldBase;});
+  const draft=candidate(essayRequest().reference);let calls=0;
+  const fetchMock=t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const data=JSON.parse(options.body);if(calls===1){assert.equal(data.model,'gpt-5-mini');assert.equal(data.max_completion_tokens,6000);assert.equal(data.reasoning_effort,'low');assert.equal(data.temperature,undefined);return response(draft);}
+    assert.equal(data.model,'gpt-4.1-mini');assert.equal(data.max_tokens,1024);assert.equal(data.temperature,0);assert.equal(data.response_format.type,'json_schema');return response(approved);
+  });
+  let result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,2);
+  calls=0;fetchMock.mock.mockImplementation(async(_,options)=>{
+    calls++;const data=JSON.parse(options.body);if(calls===1){assert.equal(data.max_completion_tokens,6000);return {ok:false,status:400,json:async()=>({error:{message:'Unsupported parameter: max_completion_tokens'}})};}
+    if(calls===2){assert.equal(data.max_tokens,4000);assert.equal(data.max_completion_tokens,undefined);return response(draft);}
+    assert.equal(data.model,'gpt-4.1-mini');return response(approved);
+  });
+  result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
 });
