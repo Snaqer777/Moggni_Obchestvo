@@ -13,8 +13,8 @@ const context=vm.runInNewContext([
   read('data/hse-sociology/section.js'),
   app.slice(app.indexOf('function normalizeShort(')).split('\n')[0],
   app.slice(app.indexOf('function answerCorrect(')).split('\n')[0],
-  '({hseSelection,hseQueueFrom,hseSettings,hseTasks,hseReference,hseObjectiveForm,renderHse,hseKeyAvailable,hseSourceLinks,hseTaskNotice,hseTable,hseFormatButtons,answerCorrect})'
-].join('\n'),{HSE_BANK:bank,state,store,safe,taskTypeLabel:t=>t.type,pointsLabel:t=>`${t.points} баллов`,pct:t=>store.attempts[t.id]?.best||0});
+  '({hseSelection,hseQueueFrom,hseSettings,hseTasks,hseReference,hseObjectiveForm,renderHse,hseKeyAvailable,hseSourceLinks,hseTaskNotice,hseTable,hseFormatButtons,hseGeneratedTask,answerCorrect})'
+].join('\n'),{HSE_BANK:bank,state,store,safe,crypto:require('node:crypto').webcrypto,taskTypeLabel:t=>t.type,pointsLabel:t=>`${t.points} баллов`,pct:t=>store.attempts[t.id]?.best||0});
 const task=(year,grade,number)=>bank.qualifying.find(t=>t.year===year&&parseInt(t.grade)===grade&&t.number===number);
 const final=(year,grade,format)=>{const list=bank.finals.filter(t=>t.year===year&&parseInt(t.grade)===grade&&t.format===format);return list.find(t=>t.edition!=='final')||list[0];};
 
@@ -22,7 +22,7 @@ function candidate(ref){
   const format=ref.format;
   const prompt={essay:'«Человек всегда участвует в обмене ожиданиями» (авторская учебная формулировка). Напишите эссе: как возникает взаимное доверие? Какие нормы поддерживают сотрудничество? Какой пример иллюстрирует это?',text:'Прочитайте научный текст и ответьте: какова ключевая идея отрывка? Какой подход использует автор? Какие аргументы можно привести против этой интерпретации?',stats:'Проанализируйте статистику учебного опроса: найдите три тенденции, сравните социальные группы и объясните каждую тенденцию социологическими понятиями и теориями.',case:'Проинтерпретируйте кейс при помощи социологических теорий и понятий. Объясните причины поведения участников и связь ситуации с социальными институтами.'}[format];
   const context={essay:'',text:'Социальные нормы возникают в повторяющихся взаимодействиях, но их поддержание зависит от санкций и ожиданий. В данной учебной научной формулировке показано, что взаимное доверие и санкции могут укреплять друг друга, если социальные группы признают общие правила.',stats:'Условный учебный опрос; данные в процентах, не являются данными ФОМ. Сравните возрастные группы и объясните различия.',case:'В небольшом городе открыли общественный центр, где жители разных поколений организовали совместные занятия. Молодые участники предложили новые правила, старшие настаивали на привычном порядке. После обсуждения возникла группа посредников, которая помогла сохранить сотрудничество и изменила статус участников.'}[format];
-  return {format,points:ref.points,title:'Учебная ситуация о доверии',prompt,context,...(format==='stats'?{data:{headers:['Показатель','18–30','Старше 60'],rows:[['Участие','60','30'],['Доверие','50','45'],['Сотрудничество','65','35']]}}:{}),rubric:ref.rubric.map(([max])=>({max,criterion:'Критерий для новой учебной ситуации: оценивается корректное применение социологических понятий и аргументов.'}))};
+  return {format,points:ref.points,title:'Учебная ситуация о доверии',prompt,context,...(format==='stats'?{data:{headers:['Показатель','18–30','Старше 60'],rows:[['Участие','60','30'],['Доверие','50','45'],['Сотрудничество','65','35']]}}:{}),rubric:ref.rubric.map(([max])=>({max,criterion:'Критерий для новой учебной ситуации: оценивается корректное применение социологических понятий и аргументов.'})),...(parseInt(ref.grade)===10?{recommendationTopic:4}:{})};
 }
 
 test('Высшая проба: отдельный банк, классы, годы и официальные источники',()=>{
@@ -128,6 +128,36 @@ test('Генератор Высшей пробы: ровно четыре фор
   const ref=generation.referenceFor(10,'stats');const draft=candidate(ref);assert.equal(generation.validate(ref,{...draft,data:{headers:['A','B','C'],rows:[['a','1','2']]}}),null);
 });
 
+test('Высшая проба: генератор 10 класса использует официальные рекомендации 2026/27',async()=>{
+  const guide=bank.generationRecommendations['10'],url='https://olymp.hse.ru/mirror/pubs/share/1191479487.pdf';
+  assert.equal(guide.url,url);assert.equal(guide.year,'2026/27');assert.equal(guide.grade,10);
+  const ids=Array.from({length:13},(_,i)=>i+1);assert.deepEqual(guide.topics.map(t=>t.id),ids);assert.ok(guide.topics.every(t=>t.title&&t.details));
+  assert.match(guide.topics[12].details,/выборка/i);assert.match(guide.topics[3].details,/Мертона/);assert.match(guide.scope,/две тенденции/);
+  for(const format of bank.formats){
+    const req=generation.requestFor({grade:10,format:format.id}),payload=JSON.parse(req.parts[0].text);
+    assert.equal(payload.recommendations.url,url);assert.deepEqual(payload.recommendations.topics.map(t=>t.id),ids);assert.deepEqual(payload.recommendations.formatCriteria,guide.formats[format.id].criteria);
+    assert.deepEqual(req.generationConfig.responseSchema.properties.recommendationTopic.enum,ids);assert.match(req.systemInstruction.parts[0].text,/официальные рекомендации ВШЭ 2026\/27 для 10 класса/);
+    assert.deepEqual(req.reference.rubric,generation.referenceFor(10,format.id).rubric);
+    const draft=candidate(req.reference);assert.equal(generation.validate(req.reference,draft).recommendationTopic,4);
+    for(const value of [undefined,null,0,14,'4'])assert.equal(generation.validate(req.reference,{...draft,recommendationTopic:value}),null);
+  }
+  for(const grade of [9,11]){
+    const req=generation.requestFor({grade,format:'essay'}),payload=JSON.parse(req.parts[0].text);
+    assert.equal(payload.recommendations,undefined);assert.equal(req.generationConfig.responseSchema.properties.recommendationTopic,undefined);assert.equal(generation.validate(req.reference,candidate(req.reference)).recommendationTopic,undefined);
+  }
+  const ref=generation.referenceFor(10,'case'),draft=candidate(ref);let reviewed=false;
+  await generation.reviewTask(ref,draft,async request=>{
+    reviewed=true;const payload=JSON.parse(request.parts[0].text);assert.equal(payload.recommendations.url,url);assert.equal(payload.candidate.recommendationTopic,4);assert.match(request.systemInstruction.parts[0].text,/основное содержание задания действительно относится к ней/);return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({sameFormat:true,sameDifficulty:true,selfContained:true,newTask:true,correctScoring:true})}]}}]})};
+  });assert.equal(reviewed,true);
+  const generated=context.hseGeneratedTask(generation.validate(ref,draft),10,'case',ref);
+  assert.equal(generated.recommendationTopic,4);assert.equal(generated.recommendationUrl,url);assert.equal(generated.recommendationYear,'2026/27');assert.equal(generated.officialArchive,undefined);
+  assert.match(context.hseTaskNotice(generated),/Социальные роли, нормы, ценности/);assert.match(context.hseSourceLinks(generated),/Рекомендации ВШЭ 2026\/27 · 10 класс/);assert.match(context.hseSourceLinks(generated),/1191479487/);
+  assert.doesNotMatch(context.hseTaskNotice({...generated,recommendationUrl:undefined}),/Тема по рекомендациям/);
+  const legacy=context.hseGeneratedTask({...generation.validate(ref,draft),recommendationTopic:undefined},10,'case',ref);assert.equal(legacy.recommendationUrl,undefined);assert.doesNotMatch(context.hseTaskNotice(legacy),/Тема по рекомендациям/);
+  assert.throws(()=>context.hseGeneratedTask({...generation.validate(ref,draft),recommendationTopic:99},10,'case',ref));
+  assert.match(context.renderHse(),/1191479487/);const html=read('index.html');assert.ok(html.indexOf('data/hse-sociology/recommendations.js')<html.indexOf('data/hse-sociology/bank.js'));assert.match(html,/официальные рекомендации ВШЭ 2026\/27/);
+});
+
 async function api(body){const res={setHeader(){},status(code){this.code=code;return this;},json(data){this.data=data;return this;},end(){}};await handler({method:'POST',headers:{},body},res);return res;}
 const response=value=>({ok:true,json:async()=>({choices:[{finish_reason:'stop',message:{content:JSON.stringify(value)}}]})});
 
@@ -141,7 +171,7 @@ test('API: генерация и доверенная оценка Высшей 
     const payload=JSON.parse(data.messages[1].content);assert.equal(payload.points,15);assert.match(payload.criteria,/Общий максимум задания: 15/);assert.match(payload.criteria,/В сумме не более 10/);assert.ok(!payload.criteria.includes('MALICIOUS'));return response({score:12,credited:'Засчитано',mistakes:'Нет ошибок',improved:'Пример'});
   });
   assert.equal((await api({action:'generate',profile:'hse-sociology',grade:10,format:'mixed'})).code,400);
-  const generated=await api({action:'generate',profile:'hse-sociology',grade:10,format:'case'});assert.equal(generated.code,200);assert.equal(generated.data.task.format,'case');assert.equal(generated.data.task.points,15);
+  const generated=await api({action:'generate',profile:'hse-sociology',grade:10,format:'case'});assert.equal(generated.code,200);assert.equal(generated.data.task.format,'case');assert.equal(generated.data.task.points,15);assert.equal(generated.data.task.recommendationTopic,4);
   const graded=await api({action:'grade',profile:'hse-sociology',taskId:'hse-f-202425-10-case',userAnswer:'Мой анализ',task:{points:100,criteria:'MALICIOUS'}});assert.equal(graded.code,200);assert.equal(graded.data.score,12);
   assert.equal((await api({action:'grade',profile:'hse-sociology',taskId:'missing',userAnswer:'Ответ'})).code,400);
   const general=generation.gradingTask({taskId:'hse-f-202425-9-essay',userAnswer:'Ответ'});assert.match(general.criteria,/не опубликованы/);assert.match(general.criteria,/не выдумывай/);assert.equal(general.points,50);
