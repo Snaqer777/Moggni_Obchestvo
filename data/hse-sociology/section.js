@@ -23,6 +23,8 @@ function hseReference(grade,format,id) {
   if(id) return list.find(t=>t.id===id)||null;
   return [...list].sort((a,b)=>b.year.localeCompare(a.year)||Number(b.edition==='final')-Number(a.edition==='final'))[0]||null;
 }
+function hseRecommendation(grade) { return HSE_BANK.generationRecommendations?.[String(parseInt(grade))]||null; }
+function hseRecommendationTopic(task) { return hseRecommendation(task.grade)?.topics.find(t=>t.id===task.recommendationTopic)?.title||''; }
 function hseSelection() {
   const f=hseSettings(), query=String(state.search||'').trim().toLowerCase();
   const pool=f.stage==='qualifying'?HSE_QUALIFYING:f.stage==='generated'?hseGenerated():HSE_FINALS;
@@ -87,7 +89,7 @@ function renderHse() {
     <div class="iz-summary"><b>${f.stage==='qualifying'?'Демоверсии отборочного этапа':f.stage==='generated'?'Неофициальные задания, созданные ИИ':'Архив заключительного этапа'}</b><span aria-live="polite">Найдено: ${tasks.length}</span></div>
     ${f.stage==='final'?'<p class="hse-note">Подробные критерии показаны только там, где они опубликованы для данного задания. Общие рекомендации не заменяют ключ конкретного года.</p>':f.stage==='qualifying'?'<p class="hse-note">Автопроверка сравнивает полный набор ответов. Частичные баллы и штрафы не рассчитываются, если формула не опубликована.</p>':''}
     ${tasks.length?(f.stage==='final'?hseArchiveGrid(tasks,f):`<div class="library-grid">${tasks.map(hseCard).join('')}</div>`):`<div class="empty-state"><p>${f.stage==='generated'?'Пока нет заданий ИИ. Выбери класс и формат, чтобы создать первое.':'По этим условиям заданий нет.'}</p><button class="soft-btn" ${f.stage==='generated'?'data-hse-generate':'data-hse-reset'}>${f.stage==='generated'?'Создать задание ИИ':'Сбросить фильтры'}</button></div>`}
-    <div class="archive-links hse-sources"><a href="${HSE_BANK.sources.archive}" target="_blank" rel="noopener noreferrer">Архив ВШЭ ↗</a><a href="${HSE_BANK.sources.materials}" target="_blank" rel="noopener noreferrer">Материалы для подготовки ↗</a><a href="${HSE_BANK.sources.collection}" target="_blank" rel="noopener noreferrer">Сборник 2020–2023 ↗</a></div></div>`;
+    <div class="archive-links hse-sources"><a href="${HSE_BANK.sources.archive}" target="_blank" rel="noopener noreferrer">Архив ВШЭ ↗</a><a href="${HSE_BANK.sources.materials}" target="_blank" rel="noopener noreferrer">Материалы для подготовки ↗</a><a href="${HSE_BANK.sources.collection}" target="_blank" rel="noopener noreferrer">Сборник 2020–2023 ↗</a>${hseRecommendation(10)?`<a href="${safe(hseRecommendation(10).url)}" target="_blank" rel="noopener noreferrer">Рекомендации для 10 класса · 2026/27 ↗</a>`:''}</div></div>`;
 }
 function bindHse() {
   const update=(patch)=>{state.hse={...hseSettings(),...patch};render();};
@@ -100,10 +102,10 @@ function bindHse() {
   root.querySelectorAll('[data-hse-generate]').forEach(b=>b.onclick=openHseGenerator);
 }
 function hseSourceLinks(t) {
-  return `<div class="archive-links task-source-links"><span>${safe(t.sourceLabel)}</span>${t.sourceUrl?`<a href="${safe(t.sourceUrl)}" target="_blank" rel="noopener noreferrer">${t.sourceUrl===t.answerUrl?'Задание и ключ · PDF ↗':'Оригинал задания ↗'}</a>`:''}${t.answerUrl&&t.answerUrl!==t.sourceUrl?`<a href="${safe(t.answerUrl)}" target="_blank" rel="noopener noreferrer">${t.keyStatus==='derived'?`Ключ: демоверсия ${safe(t.keySourceYear)} ↗`:'Официальные критерии ↗'}</a>`:''}${t.exampleUrl?`<a href="${safe(t.exampleUrl)}" target="_blank" rel="noopener noreferrer">Примеры решений · не критерии ↗</a>`:''}${(t.archiveEditions||[]).map(e=>`<a href="${safe(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">${safe(e.year)} · задания ↗</a><a href="${safe(e.answerUrl)}" target="_blank" rel="noopener noreferrer">${safe(e.year)} · критерии ↗</a>`).join('')}${t.recommendationUrl?`<a href="${safe(t.recommendationUrl)}" target="_blank" rel="noopener noreferrer">Общие рекомендации ВШЭ ↗</a>`:''}</div>`;
+  return `<div class="archive-links task-source-links"><span>${safe(t.sourceLabel)}</span>${t.sourceUrl?`<a href="${safe(t.sourceUrl)}" target="_blank" rel="noopener noreferrer">${t.sourceUrl===t.answerUrl?'Задание и ключ · PDF ↗':'Оригинал задания ↗'}</a>`:''}${t.answerUrl&&t.answerUrl!==t.sourceUrl?`<a href="${safe(t.answerUrl)}" target="_blank" rel="noopener noreferrer">${t.keyStatus==='derived'?`Ключ: демоверсия ${safe(t.keySourceYear)} ↗`:'Официальные критерии ↗'}</a>`:''}${t.exampleUrl?`<a href="${safe(t.exampleUrl)}" target="_blank" rel="noopener noreferrer">Примеры решений · не критерии ↗</a>`:''}${(t.archiveEditions||[]).map(e=>`<a href="${safe(e.sourceUrl)}" target="_blank" rel="noopener noreferrer">${safe(e.year)} · задания ↗</a><a href="${safe(e.answerUrl)}" target="_blank" rel="noopener noreferrer">${safe(e.year)} · критерии ↗</a>`).join('')}${t.recommendationUrl?`<a href="${safe(t.recommendationUrl)}" target="_blank" rel="noopener noreferrer">${t.aiGenerated&&t.recommendationYear?`Рекомендации ВШЭ ${safe(t.recommendationYear)} · ${safe(t.grade)} ↗`:'Общие рекомендации ВШЭ ↗'}</a>`:''}</div>`;
 }
 function hseTaskNotice(t) {
-  if(t.aiGenerated) return `<div class="hse-notice"><b>Неофициальное задание ИИ.</b> Критерии созданы по архивному образцу, не являются ключом ВШЭ. ${t.referenceUrl?`<a href="${safe(t.referenceUrl)}" target="_blank" rel="noopener noreferrer">Архивный образец ↗</a>`:''}</div>`;
+  if(t.aiGenerated) return `<div class="hse-notice"><b>Неофициальное задание ИИ.</b> Критерии созданы по архивному образцу, не являются ключом ВШЭ. ${t.referenceUrl?`<a href="${safe(t.referenceUrl)}" target="_blank" rel="noopener noreferrer">Архивный образец ↗</a>`:''}${t.recommendationUrl&&hseRecommendationTopic(t)?`<div>Тема по рекомендациям ВШЭ ${safe(t.recommendationYear)}: ${safe(hseRecommendationTopic(t))}.</div>`:''}</div>`;
   if(t.keyStatus==='derived') return `<div class="hse-notice"><b>Ключ опубликован в демоверсии ${safe(t.keySourceYear)}.</b> Вопросы совпадают; варианты приведены в порядке ${safe(t.year)}. Это не ключ, опубликованный в исходном PDF ${safe(t.year)}.</div>`;
   if(t.keyStatus==='general') return `<div class="hse-notice"><b>Подробных критериев для этого задания не найдено.</b> ${t.exampleUrl?'В архиве есть примеры решений, но они не являются подробными критериями или универсальным ключом. ':''}Ниже — общие рекомендации ВШЭ, не детализированный ключ конкретного года. Оценка ИИ ориентировочная.</div>${t.dataUnavailable?'<div class="hse-notice"><b>Таблица не воспроизведена в доступной текстовой версии архива.</b> Для анализа откройте оригинальный PDF; в карточке не выдуманы числовые данные.</div>':''}`;
   if(t.keyStatus==='unavailable') return '<div class="hse-notice"><b>Ключ не опубликован.</b> Ответ можно сохранить, но баллы не начисляются и не выдумываются.</div>';
@@ -127,8 +129,9 @@ function hseObjectiveForm(t) {
   return '';
 }
 function hseGeneratedTask(api,grade,format,reference) {
-  if(api?.format!==format || api?.points!==HSE_FORMATS.find(f=>f.id===format)?.points || !api.title || !api.prompt || !Array.isArray(api.rubric) || api.rubric.length!==reference.rubric.length || api.rubric.some((r,i)=>!Array.isArray(r)||r[0]!==reference.rubric[i][0]||typeof r[1]!=='string'||!r[1].trim()) || (format==='stats'&&(!api.data?.headers?.length||!api.data?.rows?.length))) throw Error('ИИ вернул задание не в выбранном формате.');
-  return {id:`hse-gen-${crypto.randomUUID()}`,hse:true,profile:'hse-sociology',aiGenerated:true,stage:'final',olympiad:'Высшая проба',grade:`${grade} класс`,year:'Тренировка ИИ',format,points:api.points,level:'Заключительный этап',topic:'Социология',subtopic:HSE_FORMATS.find(f=>f.id===format).name,title:api.title,prompt:api.prompt,context:api.context||'',data:api.data||null,rubric:api.rubric,keyStatus:'generated',referenceId:reference.id,referenceUrl:reference.sourceUrl,sourceLabel:`Неофициальное задание ИИ · ${grade} класс · ${HSE_FORMATS.find(f=>f.id===format).name}`,type:'manual'};
+  const guide=hseRecommendation(grade),topic=guide?.topics.find(t=>t.id===api?.recommendationTopic);
+  if(api?.format!==format || api?.points!==HSE_FORMATS.find(f=>f.id===format)?.points || !api.title || !api.prompt || !Array.isArray(api.rubric) || api.rubric.length!==reference.rubric.length || api.rubric.some((r,i)=>!Array.isArray(r)||r[0]!==reference.rubric[i][0]||typeof r[1]!=='string'||!r[1].trim()) || (format==='stats'&&(!api.data?.headers?.length||!api.data?.rows?.length)) || (guide&&api.recommendationTopic!=null&&!topic)) throw Error('ИИ вернул задание не в выбранном формате.');
+  return {id:`hse-gen-${crypto.randomUUID()}`,hse:true,profile:'hse-sociology',aiGenerated:true,stage:'final',olympiad:'Высшая проба',grade:`${grade} класс`,year:'Тренировка ИИ',format,points:api.points,level:'Заключительный этап',topic:'Социология',subtopic:HSE_FORMATS.find(f=>f.id===format).name,title:api.title,prompt:api.prompt,context:api.context||'',data:api.data||null,rubric:api.rubric,keyStatus:'generated',referenceId:reference.id,referenceUrl:reference.sourceUrl,sourceLabel:`Неофициальное задание ИИ · ${grade} класс · ${HSE_FORMATS.find(f=>f.id===format).name}`,type:'manual',...(guide&&topic?{recommendationTopic:topic.id,recommendationYear:guide.year,recommendationUrl:guide.url}:{})};
 }
 let hseGenerationRequest=0;
 function openHseGenerator() {
@@ -140,8 +143,8 @@ function openHseGenerator() {
     const list=HSE_FINALS.filter(t=>parseInt(t.grade)===Number(grade.value)&&t.format===format.value&&HSE_BANK.referenceEligible(t)).sort((a,b)=>b.year.localeCompare(a.year)||Number(b.edition==='final')-Number(a.edition==='final'));
     const prior=reference.value;
     reference.innerHTML=hseOptions(Object.fromEntries(list.map(t=>[t.id,`${t.year}${t.edition==='demo'?' · демоверсия, также 2021/22':t.edition==='final'&&t.year==='2022/23'?' · финал':''} · ${t.title}`])),list.some(t=>t.id===prior)?prior:list[0]?.id);
-    const t=hseReference(grade.value,format.value,reference.value);
-    modal.querySelector('[data-hse-gen-reference-info]').innerHTML=t?`<b>${safe(t.title)} · ${t.points} баллов</b><div class="archive-links"><a href="${safe(t.sourceUrl)}" target="_blank" rel="noopener noreferrer">Архивный образец ↗</a><a href="${safe(t.answerUrl)}" target="_blank" rel="noopener noreferrer">Официальные критерии ↗</a></div>`:'';
+    const t=hseReference(grade.value,format.value,reference.value),guide=hseRecommendation(grade.value);
+    modal.querySelector('[data-hse-gen-reference-info]').innerHTML=`${t?`<b>${safe(t.title)} · ${t.points} баллов</b><div class="archive-links"><a href="${safe(t.sourceUrl)}" target="_blank" rel="noopener noreferrer">Архивный образец ↗</a><a href="${safe(t.answerUrl)}" target="_blank" rel="noopener noreferrer">Официальные критерии ↗</a></div>`:''}${guide?`<div>Для 10 класса ИИ учитывает 13 тем и требования официальных рекомендаций ${safe(guide.year)}.</div><div class="archive-links"><a href="${safe(guide.url)}" target="_blank" rel="noopener noreferrer">Рекомендации ВШЭ для 10 класса · ${safe(guide.year)} ↗</a></div>`:''}`;
     button.disabled=!t;
   };
   const close=()=>{hseGenerationRequest++;modal.classList.add('hidden');button.disabled=false;grade.disabled=format.disabled=reference.disabled=false;document.querySelector('[data-hse-generate]')?.focus();};
@@ -152,7 +155,7 @@ function openHseGenerator() {
   button.onclick=async()=>{
     const ref=hseReference(grade.value,format.value,reference.value);if(!ref)return;
     const req=++hseGenerationRequest;
-    button.disabled=true;grade.disabled=format.disabled=reference.disabled=true;message.textContent='ИИ составляет задание и сверяет его с архивным образцом. При сбое или отклонении попробует ещё раз автоматически…';
+    button.disabled=true;grade.disabled=format.disabled=reference.disabled=true;message.textContent=hseRecommendation(grade.value)?'ИИ составляет задание по рекомендациям ВШЭ для 10 класса и сверяет его с архивным образцом. При сбое или отклонении попробует ещё раз автоматически…':'ИИ составляет задание и сверяет его с архивным образцом. При сбое или отклонении попробует ещё раз автоматически…';
     try{
       const data=await callGemini({action:'generate',profile:'hse-sociology',grade:Number(grade.value),format:format.value,referenceId:ref.id});
       if(req!==hseGenerationRequest)return;
