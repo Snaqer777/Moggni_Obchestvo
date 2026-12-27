@@ -13,21 +13,21 @@ const context=vm.runInNewContext([
   read('data/hse-sociology/section.js'),
   app.slice(app.indexOf('function normalizeShort(')).split('\n')[0],
   app.slice(app.indexOf('function answerCorrect(')).split('\n')[0],
-  '({hseSelection,hseQueueFrom,hseSettings,hseTasks,hseReference,hseObjectiveForm,renderHse,hseKeyAvailable,answerCorrect})'
+  '({hseSelection,hseQueueFrom,hseSettings,hseTasks,hseReference,hseObjectiveForm,renderHse,hseKeyAvailable,hseSourceLinks,hseTaskNotice,hseTable,hseFormatButtons,answerCorrect})'
 ].join('\n'),{HSE_BANK:bank,state,store,safe,taskTypeLabel:t=>t.type,pointsLabel:t=>`${t.points} баллов`,pct:t=>store.attempts[t.id]?.best||0});
 const task=(year,grade,number)=>bank.qualifying.find(t=>t.year===year&&parseInt(t.grade)===grade&&t.number===number);
-const final=(year,grade,format)=>bank.finals.find(t=>t.year===year&&parseInt(t.grade)===grade&&t.format===format);
+const final=(year,grade,format)=>{const list=bank.finals.filter(t=>t.year===year&&parseInt(t.grade)===grade&&t.format===format);return list.find(t=>t.edition!=='final')||list[0];};
 
 function candidate(ref){
   const format=ref.format;
-  const prompt={essay:'«Человек всегда участвует в обмене ожиданиями». Напишите эссе: как возникает взаимное доверие? Какие нормы поддерживают сотрудничество? Приведите пример и объясните его социологически.',text:'Прочитайте научный текст и ответьте: какова ключевая идея отрывка? Какой подход использует автор? Какие аргументы можно привести против этой интерпретации?',stats:'Проанализируйте статистику учебного опроса: найдите три тенденции, сравните социальные группы и объясните каждую тенденцию социологическими понятиями и теориями.',case:'Проинтерпретируйте кейс при помощи социологических теорий и понятий. Объясните причины поведения участников и связь ситуации с социальными институтами.'}[format];
+  const prompt={essay:'«Человек всегда участвует в обмене ожиданиями» (авторская учебная формулировка). Напишите эссе: как возникает взаимное доверие? Какие нормы поддерживают сотрудничество? Какой пример иллюстрирует это?',text:'Прочитайте научный текст и ответьте: какова ключевая идея отрывка? Какой подход использует автор? Какие аргументы можно привести против этой интерпретации?',stats:'Проанализируйте статистику учебного опроса: найдите три тенденции, сравните социальные группы и объясните каждую тенденцию социологическими понятиями и теориями.',case:'Проинтерпретируйте кейс при помощи социологических теорий и понятий. Объясните причины поведения участников и связь ситуации с социальными институтами.'}[format];
   const context={essay:'',text:'Социальные нормы возникают в повторяющихся взаимодействиях, но их поддержание зависит от санкций и ожиданий. В данной учебной научной формулировке показано, что взаимное доверие и санкции могут укреплять друг друга, если социальные группы признают общие правила.',stats:'Условный учебный опрос; данные в процентах, не являются данными ФОМ. Сравните возрастные группы и объясните различия.',case:'В небольшом городе открыли общественный центр, где жители разных поколений организовали совместные занятия. Молодые участники предложили новые правила, старшие настаивали на привычном порядке. После обсуждения возникла группа посредников, которая помогла сохранить сотрудничество и изменила статус участников.'}[format];
   return {format,points:ref.points,title:'Учебная ситуация о доверии',prompt,context,...(format==='stats'?{data:{headers:['Показатель','18–30','Старше 60'],rows:[['Участие','60','30'],['Доверие','50','45'],['Сотрудничество','65','35']]}}:{}),rubric:ref.rubric.map(([max])=>({max,criterion:'Критерий для новой учебной ситуации: оценивается корректное применение социологических понятий и аргументов.'}))};
 }
 
 test('Высшая проба: отдельный банк, классы, годы и официальные источники',()=>{
-  assert.equal(bank.qualifying.length,194);assert.equal(bank.finals.length,32);
-  assert.equal(new Set([...bank.qualifying,...bank.finals].map(t=>t.id)).size,226);
+  assert.equal(bank.qualifying.length,194);assert.equal(bank.finals.length,72);
+  assert.equal(new Set([...bank.qualifying,...bank.finals].map(t=>t.id)).size,266);
   assert.deepEqual(bank.formats.map(f=>[f.id,f.points]),[['essay',50],['text',20],['stats',15],['case',15]]);
   for(const year of [...new Set(bank.qualifying.map(t=>t.year))])for(const grade of [9,10,11]){
     const list=bank.qualifying.filter(t=>t.year===year&&parseInt(t.grade)===grade);if(!list.length)continue;
@@ -36,7 +36,7 @@ test('Высшая проба: отдельный банк, классы, год
   }
   for(const t of [...bank.qualifying,...bank.finals]){
     assert.equal(t.olympiad,'Высшая проба');assert.equal(t.hse,true);assert.equal(t.officialArchive,true);
-    assert.match(t.sourceUrl,/^https:\/\/olymp\.hse\.ru\/mirror\/pubs\/share\//);assert.ok(t.sourceLabel&&t.year&&t.grade);
+    assert.match(t.sourceUrl,/^https:\/\/(olymp\.hse\.ru\/mirror\/pubs\/share\/|tasks\.olimpiada\.ru\/upload\/files\/tasks\/5448\/|rsr-olymp\.ru\/upload\/files\/tasks\/5448\/)/);assert.ok(t.sourceLabel&&t.year&&t.grade);
     if(t.stage==='qualifying'&&t.type!=='manual'&&t.keyStatus!=='unavailable')assert.ok(t.answer?.length,t.id);
     if(t.stage==='qualifying'&&t.type==='multiple'&&t.answer)assert.ok(t.answer.every(n=>t.options[n-1]),t.id);
     if(t.stage==='qualifying'&&['matching','blanks'].includes(t.type))assert.ok(t.answer.every(n=>t.choices[n-1]),t.id);
@@ -44,6 +44,8 @@ test('Высшая проба: отдельный банк, классы, год
       assert.equal(t.type,'manual');assert.equal(t.points,bank.formats.find(f=>f.id===t.format).points);
       if(t.rubric){assert.equal(t.keyStatus,'official');assert.ok(t.answerUrl);assert.ok(t.rubric.every(r=>Number.isInteger(r[0])&&r[0]>0&&r[1]));assert.ok(t.rubric.reduce((s,r)=>s+r[0],0)>=t.points);}
       else {assert.equal(t.keyStatus,'general');assert.equal(t.answerUrl,null);assert.match(t.answerKey,/Общие критерии/);assert.ok(t.recommendationUrl);}
+      if(t.exampleUrl)assert.match(t.exampleUrl,/18474479-sol-soci-(9|10|11)-final-20-21\.pdf$/);
+      if(t.dataUnavailable)assert.equal(t.data,undefined);
       if(t.data)assert.ok(t.data.rows.every(r=>r.length===t.data.headers.length),t.id);
     }
   }
@@ -52,9 +54,21 @@ test('Высшая проба: отдельный банк, классы, год
   assert.equal(task('2026/27',9,1).keyStatus,'official');
   assert.equal(task('2022/23',11,9).answer,null);assert.equal(task('2023/24',11,9).answer,null);
   assert.equal(task('2025/26',10,24).choices[1],'Ценности');
+  assert.equal(bank.finals.filter(t=>t.keyStatus==='official').length,44);
+  assert.equal(bank.finals.filter(t=>t.keyStatus==='general').length,28);
+  assert.equal(bank.finals.filter(t=>t.edition==='demo').length,12);
+  assert.equal(bank.finals.filter(t=>t.year==='2022/23'&&t.edition==='final').length,12);
+  assert.equal(bank.finals.filter(t=>t.year==='2023/24'&&parseInt(t.grade)===11).length,4);
   assert.ok(final('2024/25',9,'stats').data.rows.some(r=>r[0]==='Затрудняюсь ответить о питомцах'&&r.slice(1).every(n=>n===0)));
   assert.equal(final('2024/25',10,'case').rubric.reduce((s,r)=>s+r[0],0),20);
   assert.equal(final('2024/25',10,'case').points,15);
+  assert.equal(final('2023/24',11,'stats').id,'hse-f-202324-11-stats');
+  assert.equal(final('2022/23',10,'stats').id,'hse-f-202223-10-stats');
+  assert.equal(bank.finals.find(t=>t.year==='2022/23'&&parseInt(t.grade)===10&&t.format==='stats'&&t.edition==='final').id,'hse-f-202223-10-stats-final');
+  assert.equal(bank.finals.filter(t=>t.dataUnavailable).length,2);
+  const fears=final('2023/24',11,'stats');assert.equal(fears.data.headers.length,19);assert.deepEqual(fears.data.rows.find(r=>r[0]==='Собственное здоровье').slice(-6),[42,34,38,31,30,29]);assert.deepEqual(fears.data.rows.find(r=>r[0]==='Страх за детей (внуков)').slice(-6),[27,33,38,42,39,44]);
+  assert.equal(final('2025/26',9,'stats').data.headers.length,26);assert.equal(final('2025/26',10,'stats').data.headers.length,16);assert.equal(final('2025/26',11,'stats').data.headers.length,24);
+  assert.ok(bank.finals.filter(t=>t.dataUnavailable).every(t=>t.year==='2020/21'&&t.format==='stats'&&t.keyStatus==='general'));
 });
 
 test('Высшая проба: автопроверка, отсутствие ключа и соответствия',()=>{
@@ -84,6 +98,17 @@ test('Высшая проба: фильтры, очередь и независ�
   assert.equal(context.hseSelection().length,20);
   const one=context.hseSelection()[0];store.attempts[one.id]={best:one.points};
   assert.equal(context.hseQueueFrom([one]).length,1);assert.equal(context.hseQueueFrom([one,context.hseSelection()[1]]).length,1);
+  state.search='';state.hse={stage:'final',grades:[9,10,11],year:'2021/22'};
+  assert.equal(context.hseSelection().length,12);assert.ok(context.hseSelection().every(t=>t.edition==='demo'&&t.archiveYears.includes('2021/22')));
+  assert.equal(new Set(context.hseSelection().map(t=>t.id)).size,12);
+  assert.match(context.renderHse(),/Финал 2021\/22 · повтор в демоверсии 2022\/23/);
+  state.hse={stage:'final',grades:[9,10,11],year:'2022/23'};assert.equal(context.hseSelection().length,24);
+  state.search='2021/22';assert.equal(context.hseSelection().length,12);
+  state.hse.year='all';assert.equal(context.hseSelection().length,12);
+  state.search='';state.hse={stage:'final',grades:[9,10,11],year:'2025/26'};assert.equal(context.hseSelection().length,12);
+  state.hse={stage:'final',grades:[10,11],year:'2020/21',formats:['stats']};assert.equal(context.hseSelection().length,2);
+  assert.match(context.hseTaskNotice(context.hseSelection()[0]),/примеры решений/);assert.match(context.hseTaskNotice(context.hseSelection()[0]),/Таблица не воспроизведена/);
+  assert.match(context.hseSourceLinks(context.hseSelection()[0]),/Примеры решений · не критерии/);
   state.hse={};state.search='';store.attempts={};
   const html=context.renderHse();assert.match(html,/Высшая проба · Социология/);assert.match(html,/50 \+ 20 \+ 15 \+ 15/);assert.match(html,/Анализ и критика научного текста/);assert.ok(!html.includes('undefined'));
   assert.match(app,/!t\.hse/);assert.match(app,/\.\.\.hseTasks\(\)/);assert.match(read('index.html'),/data-view="hse"/);
@@ -120,4 +145,98 @@ test('API: генерация и доверенная оценка Высшей 
   const graded=await api({action:'grade',profile:'hse-sociology',taskId:'hse-f-202425-10-case',userAnswer:'Мой анализ',task:{points:100,criteria:'MALICIOUS'}});assert.equal(graded.code,200);assert.equal(graded.data.score,12);
   assert.equal((await api({action:'grade',profile:'hse-sociology',taskId:'missing',userAnswer:'Ответ'})).code,400);
   const general=generation.gradingTask({taskId:'hse-f-202425-9-essay',userAnswer:'Ответ'});assert.match(general.criteria,/не опубликованы/);assert.match(general.criteria,/не выдумывай/);assert.equal(general.points,50);
+});
+
+const approved={sameFormat:true,sameDifficulty:true,selfContained:true,newTask:true,correctScoring:true};
+const rawResponse=(text,finish='stop')=>({ok:true,status:200,json:async()=>({choices:[{finish_reason:finish,message:{content:text}}]})});
+const upstreamError=status=>({ok:false,status,json:async()=>({error:{message:'upstream failure'}})});
+const essayRequest=()=>generation.requestFor({grade:10,format:'essay',referenceId:'hse-f-202425-10-essay'});
+const essayBody={action:'generate',profile:'hse-sociology',grade:10,format:'essay',referenceId:'hse-f-202425-10-essay'};
+function arenaKey(t){const old=process.env.ARENA_API_KEY;process.env.ARENA_API_KEY='test';t.after(()=>{if(old===undefined)delete process.env.ARENA_API_KEY;else process.env.ARENA_API_KEY=old;});}
+function wrappedReview(value){return {ok:true,json:async()=>({candidates:[{finishReason:'STOP',content:{parts:[{text:value}]}}]})};}
+
+test('Генератор эссе: пустой контекст допустим, вопросы и веса обязательны, рецензия допускает новую тему',async()=>{
+  const ref=essayRequest().reference,draft=candidate(ref);
+  assert.equal(generation.validate(ref,{...draft,context:null}).context,'');
+  assert.equal(generation.validate(ref,{...draft,context:undefined}).context,'');
+  assert.equal(generation.validate(ref,{...draft,prompt:draft.prompt.replace(/\?/g,'')}),null);
+  assert.equal(generation.validate(ref,{...draft,rubric:draft.rubric.map((r,i)=>i? r:{...r,max:99})}),null);
+  const result=await generation.reviewTask(ref,draft,async request=>{
+    assert.match(request.systemInstruction.parts[0].text,/новая тема или сюжет допускаются/);
+    assert.match(request.systemInstruction.parts[0].text,/точное совпадение темы с образцом не требуется/);
+    return wrappedReview('Ответ редактора:\n```json\n'+JSON.stringify(approved)+'\n```\nКонец.');
+  });
+  assert.ok(result);
+  assert.equal(await generation.reviewTask(ref,draft,async()=>wrappedReview(JSON.stringify({...approved,sameDifficulty:false}))),null);
+});
+
+test('API: неверный черновик автоматически пересоздаётся, затем проходит независимую проверку',async t=>{
+  arenaKey(t);const warnings=t.mock.method(console,'warn',()=>{});const ref=essayRequest().reference,draft=candidate(ref);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);
+    if(calls===1)return response({...draft,rubric:[]});
+    if(calls===2){assert.match(payload.messages[0].content,/ровно столько критериев/);return rawResponse('```json\n'+JSON.stringify(draft)+'\n```');}
+    assert.match(payload.messages[0].content,/независимый редактор/);return rawResponse('Результат:\n'+JSON.stringify(approved));
+  });
+  const result=await api(essayBody);assert.equal(result.code,200);assert.equal(result.data.task.format,'essay');assert.equal(result.data.task.points,50);assert.equal(calls,3);
+  assert.match(warnings.mock.calls[0].arguments[1],/draft_invalid/);assert.match(warnings.mock.calls[0].arguments[1],/rubric_count/);
+});
+
+test('API: техническая ошибка рецензента повторяется на том же задании, без третьей генерации',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0,generated=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);if(payload.messages[0].content.includes('независимый редактор'))return calls===2?upstreamError(503):response(approved);generated++;return response(draft);
+  });
+  const result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);assert.equal(generated,1);
+});
+
+test('API: некорректный JSON рецензента повторяется, а явный отказ запускает новую генерацию',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0,generated=0;
+  t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);if(payload.messages[0].content.includes('независимый редактор')){
+      if(calls===2)return rawResponse('не JSON');
+      if(calls===3)return response({...approved,sameDifficulty:false});
+      return response(approved);
+    }
+    generated++;if(generated===2)assert.match(payload.messages[0].content,/новая тема допускается/);return response(draft);
+  });
+  const result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,5);assert.equal(generated,2);
+});
+
+test('API: повторный отказ не обходится и возвращает отдельную причину',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?response({...approved,newTask:false}):response(draft);});
+  const result=await api(essayBody);assert.equal(result.code,502);assert.equal(result.data.code,'review_rejected');assert.match(result.data.error,/Автоматическая повторная попытка/);assert.equal(calls,4);
+});
+
+test('API: квота и некорректный запрос не повторяются; повторная проверка обязательна',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  t.mock.method(global,'fetch',async(_,options)=>{calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?upstreamError(429):response(draft);});
+  let result=await api(essayBody);assert.equal(result.code,429);assert.equal(result.data.code,'review_quota');assert.equal(calls,2);
+  calls=0;t.mock.method(global,'fetch',async()=>{calls++;return upstreamError(400);});
+  result=await api(essayBody);assert.equal(result.code,400);assert.equal(result.data.code,'draft_upstream');assert.equal(calls,1);
+});
+
+test('Генератор: тайм-аут отдельной попытки не отменяет весь запрос',async()=>{
+  const request=essayRequest(),draft=candidate(request.reference);let calls=0;
+  const send=async req=>{
+    calls++;
+    if(calls===1){await new Promise((_,reject)=>{req.signal.addEventListener('abort',()=>reject(Object.assign(new Error('timeout'),{name:'AbortError'})),{once:true});});}
+    if(calls===2)return wrappedReview(JSON.stringify(draft));
+    return wrappedReview(JSON.stringify(approved));
+  };
+  const result=await generation.generateTask(request,send,{budgetMs:150,draftTimeoutMs:15,reviewTimeoutMs:30,minTimeMs:1});
+  assert.equal(result.format,'essay');assert.equal(calls,3);
+});
+
+test('API: временный сбой генерации повторяется; некорректная рецензия не обходится',async t=>{
+  arenaKey(t);t.mock.method(console,'warn',()=>{});const draft=candidate(essayRequest().reference);let calls=0;
+  const fetchMock=t.mock.method(global,'fetch',async(_,options)=>{
+    calls++;if(calls===1)return upstreamError(503);const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?response(approved):response(draft);
+  });
+  let result=await api(essayBody);assert.equal(result.code,200);assert.equal(calls,3);
+  calls=0;fetchMock.mock.mockImplementation(async(_,options)=>{
+    calls++;const payload=JSON.parse(options.body);return payload.messages[0].content.includes('независимый редактор')?rawResponse('не JSON'):response(draft);
+  });
+  result=await api(essayBody);assert.equal(result.code,502);assert.equal(result.data.code,'review_json');assert.equal(calls,3);
 });
