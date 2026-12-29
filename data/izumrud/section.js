@@ -19,7 +19,7 @@ const IZUMRUD_TASKS = IZUMRUD_MODULES.flatMap(({name, tasks}, index) =>
 function izumrudModules() {
   const saved = state.izumrud;
   if (!saved) return [1];
-  if (Array.isArray(saved.modules)) return saved.modules;
+  if (Array.isArray(saved.modules)) return saved.modules.length ? saved.modules : [1];
   return saved.module ? [saved.module] : [1];
 }
 
@@ -56,9 +56,6 @@ function renderIzumrud() {
     </div></div>
     <div class="iz-summary"><b>Модули</b><span>Верно: ${correct(IZUMRUD_TASKS)} из ${IZUMRUD_TASKS.length}</span></div>
     <div class="iz-modules" role="group" aria-label="Выбор модуля">
-      <button type="button" data-iz-all aria-pressed="${!modules.length || modules.length === IZUMRUD_MODULES.length}">
-        <span>Все<small>${correct(IZUMRUD_TASKS)} / ${IZUMRUD_TASKS.length}</small></span><strong>Все модули</strong>
-        <progress value="${correct(IZUMRUD_TASKS)}" max="${IZUMRUD_TASKS.length}" aria-label="Верно во всех модулях"></progress></button>
       ${IZUMRUD_MODULES.map(({name}, i) => {
         const list = IZUMRUD_TASKS.filter(t => t.module === i + 1);
         const score = correct(list);
@@ -73,7 +70,7 @@ function renderIzumrud() {
       <select class="filter-select" data-iz-filter="status" aria-label="Результат">${choices({all:'Все задания',new:'Без попыток',retry:'С ошибками',correct:'Решены верно'},status)}</select>
       <button class="soft-btn" data-iz-start ${tasks.length ? '' : 'disabled'}>Тренировка · ${izumrudQueueFrom(tasks).length} →</button>
     </div>
-    <div class="iz-summary"><b>${modules.length===IZUMRUD_MODULES.length||!modules.length?'Все модули':modules.slice().sort((a,b)=>a-b).map(i=>safe(IZUMRUD_MODULES[i-1].name)).join(' · ')}</b><span aria-live="polite">Найдено: ${tasks.length}</span></div>
+    <div class="iz-summary"><b>${modules.slice().sort((a,b)=>a-b).map(i=>safe(IZUMRUD_MODULES[i-1].name)).join(' · ')}</b><span aria-live="polite">Найдено: ${tasks.length}</span></div>
     ${tasks.length ? (typeof renderLibraryGridHtml === 'function' ? renderLibraryGridHtml(tasks) : `<div class="library-grid">${tasks.map(renderLibraryCard).join('')}</div>`) :
       '<div class="empty-state"><p>В этом модуле нет заданий по выбранным условиям.</p><button class="soft-btn" data-iz-reset>Сбросить фильтры</button></div>'}
   </div>`;
@@ -89,10 +86,13 @@ function bindIzumrud() {
     button.onclick = () => {
       const n = Number(button.dataset.izModule);
       const current = izumrudModules();
-      setModules(current.includes(n) ? current.filter(x => x !== n) : [...current, n]);
+      if (current.includes(n)) {
+        if (current.length > 1) setModules(current.filter(x => x !== n));
+      } else {
+        setModules([...current, n]);
+      }
     };
   });
-  root.querySelector('[data-iz-all]')?.addEventListener('click', () => setModules([]));
   root.querySelectorAll('[data-iz-filter]').forEach(select => {
     select.onchange = () => {
       state.izumrud = {...state.izumrud, [select.dataset.izFilter]:select.value};

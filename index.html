@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=soft-pusheen-modal-perf-1" />
+  <link rel="stylesheet" href="styles.css?v=pusheen-banner-4" />
+  <link rel="stylesheet" href="assets/hse-sociology.css?v=hse2" />
 </head>
 <body class="locked">
   <main id="account-gate">
@@ -47,6 +48,7 @@
         <button class="nav-item" data-view="lists"><span class="nav-icon">◇</span>Перечни <span class="nav-count" id="listed-count"></span></button>
     <button class="nav-item" data-view="manual"><span class="nav-icon">✎</span>Задание с развернутым ответом <span class="nav-count" id="manual-count"></span></button>
         <button class="nav-item" data-view="izumrud"><span class="nav-icon" aria-hidden="true">♢</span>Изумруд <span class="nav-count" id="izumrud-count"></span></button>
+        <button class="nav-item" data-view="hse"><span class="nav-icon" aria-hidden="true">◉</span>Высшая проба · Социология <span class="nav-count" id="hse-count"></span></button>
         <button class="nav-item" data-view="solved"><span class="nav-icon">✓</span>Решённые</button>
         <button class="nav-item" data-view="resources"><span class="nav-icon">↗</span>Архивы и источники</button>
         <button class="nav-item" data-view="progress"><span class="nav-icon">◔</span>Мой прогресс</button>
@@ -69,7 +71,7 @@
       <header class="topbar">
         <button class="mobile-menu" id="menu-toggle" aria-label="Открыть меню">☰</button>
         <div class="crumb"><span>Моя подготовка</span><b id="crumb-current">/ Главная</b></div>
-        <div class="top-actions"><span class="streak"><span>✦</span> <b id="streak-count">0</b> дней подряд <img id="streak-mascot" class="streak-mascot hidden" src="assets/pusheen-smile.png" alt="" aria-hidden="true"></span><button class="icon-button" id="import-open" aria-label="Импортировать задания" title="Импорт заданий">＋</button><button id="cloud-status" title="Синхронизация прогресса">Облако</button><button class="avatar avatar-small" data-profile title="Мой профиль" aria-label="Мой профиль"></button></div>
+        <div class="top-actions"><span class="streak"><span>✦</span> <b id="streak-count">0</b> дней подряд <img id="streak-mascot" class="streak-mascot hidden" src="assets/pusheen-smile.png" alt="" aria-hidden="true"></span><button id="cloud-status" title="Синхронизация прогресса">Облако</button><button class="avatar avatar-small" data-profile title="Мой профиль" aria-label="Мой профиль"></button></div>
       </header>
       <div id="view-root"></div>
       <footer class="footer"><span class="footer-brand"><img src="assets/pusheen-footer-heart.png" alt="" aria-hidden="true" loading="lazy">Сделано для вдумчивой подготовки</span><span>Личный прогресс <i>·</i> <button id="reset-progress">Сбросить прогресс</button></span><span class="illustration-credit">Часть иллюстраций: <a href="https://pngimg.com/images/heroes/pusheen" target="_blank" rel="noopener noreferrer">PNGimg.com</a> · CC BY-NC 4.0</span></footer>
@@ -80,6 +82,11 @@
 
   <div class="modal-blur-frame hidden" id="modal-blur-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <div class="modal-backdrop hidden" id="task-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><section class="task-modal-card"></section></div>
+  <div class="modal-backdrop hidden" id="hse-generator-modal" role="dialog" aria-modal="true" aria-labelledby="hse-generator-title"><section class="import-card chooser-card">
+    <button class="modal-close" type="button" data-hse-gen-close aria-label="Закрыть">×</button><div class="eyebrow">ВЫСШАЯ ПРОБА · СОЦИОЛОГИЯ</div><h2 id="hse-generator-title">Задание ИИ по формату</h2><p>Выбери один формат. ИИ составит новое неофициальное задание по реальному архивному образцу, не смешивая форматы. Для 10 класса учитываются официальные рекомендации ВШЭ 2026/27.</p>
+    <div class="generator-level"><label class="form-label">Класс<select class="filter-select full-select" data-hse-gen-grade></select></label><label class="form-label">Формат<select class="filter-select full-select" data-hse-gen-format></select></label></div>
+    <label class="form-label">Архивный образец<select class="filter-select full-select" data-hse-gen-reference></select></label><div class="chooser-note" data-hse-gen-reference-info></div><div class="import-message" role="status" data-hse-gen-message></div><button class="primary-btn import-submit" type="button" data-hse-gen-submit>Создать задание →</button>
+  </section></div>
   <div class="modal-backdrop hidden" id="training-modal" role="dialog" aria-modal="true" aria-labelledby="training-title"><section class="import-card chooser-card">
     <button class="modal-close" data-close-training aria-label="Закрыть">×</button><div class="eyebrow">ПОДБОР ЗАДАНИЙ</div><h2 id="training-title">Настроить тренировку</h2><p>Выбери олимпиаду, область и, если хочешь, конкретную тему или класс. Задания можно перемешать.</p>
     <label class="form-label">Олимпиада<select class="filter-select full-select" id="practice-source"><option value="all">Все источники</option><option value="vsosh">ВсОШ · банк заданий</option><optgroup label="Перечни" id="practice-source-listed"><option value="listed">Все перечни</option></optgroup></select></label>
@@ -147,7 +154,7 @@
     </form>
   </dialog>
   <div class="toast" id="toast" role="status"></div>
-  <script src="runtime-config.js?v=openai1"></script>
+  <script src="runtime-config.js?v=openai2"></script>
   <script src="data/variants/regional-2023-24-grade10-tour2.js?v=2"></script>
   <script src="data/variants/regional-2024-25-grade10-tour2.js"></script>
   <script src="data/region/catalog.js?v=region3"></script>
@@ -161,8 +168,12 @@
   <script src="data/vsosh-bank.js?v=jury2"></script>
   <script src="data/generation.js?v=1"></script>
   <script src="data/izumrud/modules.js?v=iz1"></script>
-  <script src="data/izumrud/section.js?v=iz2"></script>
+  <script src="data/izumrud/section.js?v=iz3"></script>
+  <script src="data/hse-sociology/archive.js?v=hse1"></script>
+  <script src="data/hse-sociology/recommendations.js?v=hse1"></script>
+  <script src="data/hse-sociology/bank.js?v=hse3"></script>
+  <script src="data/hse-sociology/section.js?v=hse4"></script>
   <script src="assets/auth-sdk.js"></script>
-  <script src="assets/account.js?v=design6"></script>
+  <script src="assets/account.js?v=design10"></script>
 </body>
 </html>
